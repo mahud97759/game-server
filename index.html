@@ -1,0 +1,2536 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>تحدي السهام الأسطوري</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #070b14;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Naskh Arabic", "Cairo", sans-serif;
+      position: fixed;
+      inset: 0;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hidden { display: none !important; }
+
+    .glass-hud {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(7, 11, 20, 0.85));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 55%, #b45309 100%);
+      color: #1c1917;
+      border: 1px solid #fef08a;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.42);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .btn-gold:active { transform: scale(0.96); }
+
+    .btn-dark {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .btn-dark:active { transform: scale(0.96); }
+    .btn-dark.active-opt {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.32), rgba(180, 83, 9, 0.45));
+      border-color: #fbbf24;
+      color: #fef08a;
+    }
+
+    .pill-btn {
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.38), rgba(245, 158, 11, 0.3)) !important;
+      border-color: #38bdf8 !important;
+      color: #e0f2fe !important;
+    }
+
+    #hudOverlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 20;
+      padding: max(8px, env(safe-area-inset-top)) 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hud-row {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .player-card {
+      flex: 1;
+      min-width: 0;
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+    .player-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+    .player-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .avatar-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .hp-bar {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .hp-fill {
+      position: absolute;
+      inset-block: 0;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hp-trail {
+      position: absolute;
+      inset-block: 0;
+      height: 100%;
+      border-radius: 999px;
+      background: rgba(252, 211, 77, 0.88);
+      transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+    }
+    .hp-num {
+      font-size: 12px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-line {
+      font-size: 9px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+    .center-badge {
+      border-radius: 12px;
+      padding: 4px 8px;
+      min-width: 104px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .controls-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+    }
+    .cam-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+    }
+    .cam-btn {
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 2px 10px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .hint-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 12px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(4px);
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 18px;
+      text-align: center;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .span-2 { grid-column: span 2; }
+    .title-grad {
+      font-size: 26px;
+      font-weight: 900;
+      margin: 0 0 4px;
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 52%, #f97316 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      max-height: 185px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .map-card {
+      border-radius: 12px;
+      padding: 6px;
+      text-align: right;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .map-card:active { transform: scale(0.97); }
+    .map-card.active-map {
+      border-color: #fbbf24;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+      background: rgba(120, 53, 15, 0.35);
+    }
+    .map-thumb {
+      width: 100%;
+      height: 42px;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    #mapBanner {
+      pointer-events: none;
+      position: fixed;
+      top: 138px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fef08a;
+      border: 1px solid rgba(251, 191, 36, 0.75);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: rgba(251, 191, 36, 0.45); box-shadow: 0 0 10px rgba(251, 191, 36, 0.22); }
+      50% { border-color: rgba(251, 191, 36, 1); box-shadow: 0 0 18px rgba(251, 191, 36, 0.7); }
+    }
+    .turn-glow { animation: pulseBorder 1.5s infinite ease-in-out; }
+
+    @keyframes tauntPopIn {
+      0% { opacity: 0; transform: translate(-50%, -28%) scale(0.45) rotate(-6deg); filter: blur(6px); }
+      18% { opacity: 1; transform: translate(-50%, -50%) scale(1.14) rotate(2deg); filter: blur(0); }
+      30% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      80% { opacity: 1; transform: translate(-50%, -54%) scale(1.03); }
+      100% { opacity: 0; transform: translate(-50%, -70%) scale(1.1); filter: blur(4px); }
+    }
+    #tauntBanner {
+      pointer-events: none;
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .taunt-active { animation: tauntPopIn 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .taunt-box {
+      padding: 10px 24px;
+      border-radius: 18px;
+      background: rgba(2, 6, 23, 0.92);
+      border: 2px solid rgba(251, 191, 36, 0.95);
+      box-shadow: 0 0 38px rgba(245, 158, 11, 0.85);
+    }
+    .taunt-text {
+      font-size: clamp(28px, 7vw, 48px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 40%, #f97316 78%, #dc2626 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(220, 38, 38, 0.85));
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      #hudOverlay { gap: 3px; padding-top: 4px; }
+      .player-card { padding: 4px 6px; }
+      .cam-bar, #tinyHint { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Runtime Error Overlay -->
+  <div id="errorOverlay" class="modal-backdrop hidden" style="z-index:100;">
+    <div class="glass-hud modal-card" style="border-color:rgba(244,63,94,0.55);">
+      <div style="font-size:32px;margin-bottom:6px;">⚠️</div>
+      <h2 style="margin:0 0 6px;font-size:16px;font-weight:900;color:#fda4af;">حدث خطأ أثناء تشغيل اللعبة</h2>
+      <p id="errorMessage" style="margin:0 0 14px;font-size:12px;color:#cbd5e1;word-break:break-word;"></p>
+      <button id="btnReloadApp" class="btn-gold" style="width:100%;border-radius:12px;padding:10px;font-size:12px;font-weight:900;">إعادة تحميل</button>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <div id="hudOverlay" class="hidden">
+    <div class="hud-row">
+      <div id="p1Card" class="glass-hud player-card">
+        <div class="player-head">
+          <div class="player-label" style="color:#bae6fd;">
+            <span class="avatar-badge" style="background:linear-gradient(135deg,#38bdf8,#1d4ed8);border:1px solid #bae6fd;">1</span>
+            <span id="p1Name">الأزرق</span>
+          </div>
+          <span id="p1HpText" class="hp-num">100</span>
+        </div>
+        <div class="hp-bar">
+          <div id="p1HpTrail" class="hp-trail" style="right:0;width:100%;"></div>
+          <div id="p1HpFill" class="hp-fill" style="right:0;width:100%;background:linear-gradient(90deg,#2563eb,#38bdf8);"></div>
+        </div>
+        <div class="score-line">جولات النصر: <span id="p1Score" style="color:#fcd34d;font-weight:900;">0</span></div>
+      </div>
+
+      <div class="center-badge glass-hud">
+        <div id="roundBadge" style="pointer-events:auto;font-size:9px;font-weight:800;color:#fcd34d;cursor:pointer;padding:2px 6px;border-radius:6px;">
+          جولة <span id="roundNum">1</span>
+        </div>
+        <div id="mapHudName" style="font-size:8px;font-weight:800;color:#a5f3fc;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">وادي الزمرد</div>
+        <div id="legendHudBadge" class="hidden" style="font-size:8px;font-weight:900;color:#fde047;background:rgba(245,158,11,0.22);border:1px solid rgba(253,224,71,0.65);border-radius:999px;padding:1px 6px;">
+          ⚡ أسطوري ×5 دم
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;margin:2px 0;">
+          <svg id="windArrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.4s ease;">
+            <path d="M5 12h14"></path>
+            <path d="m13 5 7 7-7 7"></path>
+          </svg>
+          <span id="windVal" style="font-size:11px;font-weight:900;font-variant-numeric:tabular-nums;">0.0</span>
+        </div>
+        <div id="turnBadge" style="font-size:9px;font-weight:800;color:#7dd3fc;">دور الأزرق</div>
+      </div>
+
+      <div id="p2Card" class="glass-hud player-card">
+        <div class="player-head">
+          <span id="p2HpText" class="hp-num">100</span>
+          <div class="player-label" style="color:#fecdd3;">
+            <span id="p2Name">ذكاء</span>
+            <span class="avatar-badge" style="background:linear-gradient(135deg,#f43f5e,#9f1239);border:1px solid #fecdd3;">2</span>
+          </div>
+        </div>
+        <div class="hp-bar">
+          <div id="p2HpTrail" class="hp-trail" style="left:0;width:100%;"></div>
+          <div id="p2HpFill" class="hp-fill" style="left:0;width:100%;background:linear-gradient(90deg,#be123c,#fb7185);"></div>
+        </div>
+        <div class="score-line" style="text-align:left;">جولات النصر: <span id="p2Score" style="color:#fcd34d;font-weight:900;">0</span></div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <button id="btnFollowCam" class="glass-hud pill-btn pill-active"><span>🎥</span><span>تتبع السهم</span></button>
+      <button id="btnControlMode" class="glass-hud pill-btn"><span id="controlIcon">🎯</span><span id="controlLabel">تصويب</span></button>
+      <button id="btnGuideMode" class="glass-hud pill-btn"><span>📐</span><span id="guideLabel">مسار: قصير</span></button>
+      <button id="btnWindToggle" class="glass-hud pill-btn pill-active"><span>💨</span><span id="windToggleLabel">الرياح: مفعلة</span></button>
+      <button id="btnOrientation" class="glass-hud pill-btn"><span id="orientIcon">📱</span><span id="orientLabel">الشاشة: عمودي</span></button>
+      <button id="btnAtmo" class="glass-hud pill-btn" title="الأجواء"><span id="atmoIcon">🌅</span></button>
+      <button id="btnSound" class="glass-hud pill-btn" title="الصوت"><span id="soundIcon">🔊</span></button>
+      <button id="btnPause" class="glass-hud pill-btn" title="إيقاف مؤقت"><span>⏸️</span></button>
+      <button id="btnRestart" class="glass-hud pill-btn" title="إعادة"><span>🔄</span></button>
+    </div>
+
+    <div class="cam-bar">
+      <button id="btnCamMe" class="glass-hud cam-btn" style="color:#bae6fd;">لاعبي</button>
+      <button id="btnCamEnemy" class="glass-hud cam-btn" style="color:#fecdd3;">الخصم</button>
+      <button id="btnCamAll" class="glass-hud cam-btn" style="color:#fde68a;">الكل</button>
+      <button id="btnZoomIn" class="glass-hud cam-btn">+</button>
+      <button id="btnZoomOut" class="glass-hud cam-btn">−</button>
+    </div>
+
+    <div id="tinyHint" style="text-align:center;">
+      <span class="glass-hud hint-pill">اسحب للخلف للتصويب • استخدم أزرار الكاميرا أو إصبعين للزوم</span>
+    </div>
+  </div>
+
+  <!-- Tracking Badge -->
+  <div id="trackingBadge" class="hidden" style="pointer-events:none;position:fixed;top:114px;inset-inline:0;z-index:20;display:flex;justify-content:center;">
+    <div class="glass-hud" style="border-radius:999px;padding:2px 12px;font-size:10px;font-weight:900;color:#bae6fd;border-color:rgba(56,189,248,0.5);">
+      ● تتبع السهم...
+    </div>
+  </div>
+
+  <!-- Round Map Banner -->
+  <div id="mapBanner" class="glass-hud hidden">🗺️ وادي الزمرد</div>
+
+  <!-- Main Menu -->
+  <div id="menuOverlay" class="modal-backdrop">
+    <div class="glass-hud modal-card">
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:2px 12px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.4);color:#fcd34d;font-size:10px;font-weight:800;margin-bottom:8px;">
+        <span>🏹</span> نسخة الموبايل المحسّنة • 10 خرائط • P2P
+      </div>
+      <h1 class="title-grad">تحدي السهام الأسطوري</h1>
+      <p style="margin:0 0 10px;font-size:11px;color:#e2e8f0;">تحكم كامل بالكاميرا والزوم، تتبع سينمائي للسهم، وتصويب واقعي بالرياح والجاذبية.</p>
+
+      <div style="margin-bottom:10px;text-align:right;">
+        <div style="font-size:10px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">وضع اللعب</div>
+        <div class="grid-3">
+          <button id="modeAI" class="btn-dark active-opt" style="border-radius:12px;padding:8px 4px;font-size:11px;font-weight:800;">🤖 ضد الذكاء</button>
+          <button id="modePVP" class="btn-dark" style="border-radius:12px;padding:8px 4px;font-size:11px;font-weight:800;">👥 لاعبان</button>
+          <button id="modeOnline" class="btn-dark" style="border-radius:12px;padding:8px 4px;font-size:11px;font-weight:800;">🌐 أونلاين</button>
+        </div>
+      </div>
+
+      <!-- Online P2P Room Box -->
+      <div id="onlineBox" class="hidden glass-hud" style="border-radius:14px;padding:10px;margin-bottom:10px;text-align:right;border-color:rgba(56,189,248,0.45);">
+        <div style="font-size:10px;font-weight:900;color:#7dd3fc;margin-bottom:6px;">غرفة أونلاين مباشرة (PeerJS) — الغش مقفل تلقائياً لحماية المباراة</div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <input id="roomCodeInput" type="text" dir="ltr" maxlength="16" placeholder="ARCH-123"
+            style="flex:1;min-width:0;border-radius:10px;background:rgba(2,6,23,0.92);border:1px solid #475569;padding:7px 9px;font-size:12px;font-weight:800;color:#f8fafc;outline:none;" />
+          <button id="btnHostRoom" class="btn-dark" style="border-radius:10px;padding:7px 10px;font-size:10px;font-weight:900;color:#fde68a;">إنشاء</button>
+          <button id="btnJoinRoom" class="btn-dark" style="border-radius:10px;padding:7px 10px;font-size:10px;font-weight:900;color:#6ee7b7;">دخول</button>
+        </div>
+        <div id="onlineStatus" style="font-size:10px;color:#cbd5e1;">غير متصل — أنشئ غرفة أو أدخل رمز الخصم</div>
+      </div>
+
+      <div style="margin-bottom:10px;text-align:right;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:10px;font-weight:700;color:#cbd5e1;">اختيار الخريطة</span>
+          <button id="btnOpenMapPreview" class="btn-dark" style="border-radius:8px;padding:2px 8px;font-size:10px;font-weight:800;color:#fde68a;">معاينة الخرائط</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:6px;">
+          <button id="mapPickManual" class="btn-dark active-opt" style="border-radius:10px;padding:6px;font-size:10px;font-weight:800;">يدوي (10)</button>
+          <button id="mapPickOnce" class="btn-dark" style="border-radius:10px;padding:6px;font-size:10px;font-weight:800;">عشوائي ثابت</button>
+          <button id="mapPickRound" class="btn-dark" style="border-radius:10px;padding:6px;font-size:10px;font-weight:800;">عشوائي كل جولة</button>
+        </div>
+        <div id="menuMapPicker" class="map-grid"></div>
+      </div>
+
+      <div id="diffBlock" style="margin-bottom:10px;text-align:right;">
+        <div style="font-size:10px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">صعوبة الذكاء</div>
+        <div class="grid-3">
+          <button data-diff="easy" class="diff-btn btn-dark" style="border-radius:12px;padding:6px;font-size:12px;font-weight:800;">سهل</button>
+          <button data-diff="medium" class="diff-btn btn-dark active-opt" style="border-radius:12px;padding:6px;font-size:12px;font-weight:800;">متوسط</button>
+          <button data-diff="pro" class="diff-btn btn-dark" style="border-radius:12px;padding:6px;font-size:12px;font-weight:800;">صعب</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px;text-align:right;">
+        <div style="font-size:10px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">مود الأسطورة</div>
+        <button id="btnLegendMode" class="btn-dark" style="width:100%;border-radius:12px;padding:9px 10px;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:space-between;">
+          <span>⚡ مود الأسطورة — دم ×5 (500)</span>
+          <span id="legendBadge" style="font-size:10px;color:#cbd5e1;">عادي (100)</span>
+        </button>
+      </div>
+
+      <div class="glass-hud" style="border-radius:12px;padding:8px 10px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;font-size:11px;">
+        <span style="font-weight:800;color:#fde68a;">جولات النصر: <span id="menuWinsSummary">الأزرق 0 — 0 الذكاء</span></span>
+        <button id="btnResetWinsMenu" class="btn-dark" style="border-radius:8px;padding:3px 8px;font-size:10px;font-weight:800;">تصفير</button>
+      </div>
+
+      <button id="btnStart" class="btn-gold" style="width:100%;border-radius:16px;padding:12px;font-size:14px;font-weight:900;">ابدأ المبارزة الآن 🎯</button>
+    </div>
+  </div>
+
+  <!-- Map Preview Modal -->
+  <div id="mapPreviewOverlay" class="modal-backdrop hidden" style="z-index:52;">
+    <div class="glass-hud modal-card" style="max-width:390px;border-color:rgba(251,191,36,0.5);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-size:14px;font-weight:900;color:#fcd34d;">معاينة الخرائط العشر</span>
+        <span id="previewMapBadge" style="font-size:10px;color:#a5f3fc;font-weight:800;">1 / 10</span>
+      </div>
+      <canvas id="mapPreviewCanvas" width="340" height="170" style="width:100%;height:170px;border-radius:14px;border:1px solid rgba(255,255,255,0.16);margin-bottom:8px;display:block;"></canvas>
+      <div id="previewMapTitle" style="font-size:15px;font-weight:900;color:#fef08a;margin-bottom:2px;">وادي الزمرد</div>
+      <div id="previewMapDesc" style="font-size:11px;color:#cbd5e1;margin-bottom:10px;">تلال خضراء متوازنة مع أشجار ومشاعل.</div>
+      <div id="previewMapList" class="map-grid" style="max-height:145px;margin-bottom:10px;"></div>
+      <div class="grid-2">
+        <button id="btnSelectPreviewMap" class="btn-gold" style="border-radius:12px;padding:9px;font-size:12px;font-weight:900;">اختيار هذه الخريطة</button>
+        <button id="btnCloseMapPreview" class="btn-dark" style="border-radius:12px;padding:9px;font-size:12px;font-weight:800;">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseOverlay" class="modal-backdrop hidden">
+    <div class="glass-hud modal-card" style="max-width:300px;">
+      <h2 style="margin:0 0 12px;font-size:18px;font-weight:900;color:#fcd34d;">إيقاف مؤقت</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btnResume" class="btn-gold" style="border-radius:12px;padding:10px;font-size:13px;font-weight:900;">متابعة</button>
+        <button id="btnPauseRestart" class="btn-dark" style="border-radius:12px;padding:9px;font-size:12px;font-weight:800;">إعادة المباراة</button>
+        <button id="btnBackMenu" class="btn-dark" style="border-radius:12px;padding:9px;font-size:12px;font-weight:800;">القائمة الرئيسية</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victoryOverlay" class="modal-backdrop hidden">
+    <div class="glass-hud modal-card" style="max-width:320px;">
+      <div style="font-size:38px;margin-bottom:4px;">🏆</div>
+      <h2 id="winnerTitle" style="margin:0 0 4px;font-size:20px;font-weight:900;color:#fcd34d;">انتصار أسطوري!</h2>
+      <p id="winnerSub" style="margin:0 0 12px;font-size:11px;color:#e2e8f0;">حسمت المبارزة بجدارة</p>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div style="border-radius:12px;background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);padding:8px;">
+          <div style="font-size:9px;color:#94a3b8;">الدقة</div>
+          <div id="statAcc" style="font-size:16px;font-weight:900;color:#7dd3fc;">0%</div>
+        </div>
+        <div style="border-radius:12px;background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);padding:8px;">
+          <div style="font-size:9px;color:#94a3b8;">ضربات الرأس</div>
+          <div id="statHead" style="font-size:16px;font-weight:900;color:#fcd34d;">0</div>
+        </div>
+        <div style="border-radius:12px;background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);padding:8px;">
+          <div style="font-size:9px;color:#94a3b8;">الإصابات</div>
+          <div id="statHits" style="font-size:16px;font-weight:900;color:#6ee7b7;">0</div>
+        </div>
+        <div style="border-radius:12px;background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);padding:8px;">
+          <div style="font-size:9px;color:#94a3b8;">جولات النصر</div>
+          <div id="statWins" style="font-size:14px;font-weight:900;color:#fde047;">0 - 0</div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button id="btnPlayAgain" class="btn-gold" style="border-radius:12px;padding:10px;font-size:12px;font-weight:900;">مباراة جديدة</button>
+        <button id="btnVictoryMenu" class="btn-dark" style="border-radius:12px;padding:10px;font-size:12px;font-weight:800;">القائمة</button>
+      </div>
+      <button id="btnResetWinsVictory" class="btn-dark" style="width:100%;border-radius:10px;padding:7px;font-size:11px;font-weight:800;color:#fca5a5;">تصفير جولات النصر</button>
+    </div>
+  </div>
+
+  <!-- 2-Player / Online Wind Approval Modal -->
+  <div id="windRequestOverlay" class="modal-backdrop hidden" style="z-index:50;">
+    <div class="glass-hud modal-card" style="max-width:310px;border-color:rgba(34,211,238,0.45);">
+      <div style="font-size:30px;margin-bottom:4px;">💨</div>
+      <h3 style="margin:0 0 6px;font-size:15px;font-weight:900;color:#a5f3fc;">طلب تغيير الرياح</h3>
+      <p id="windRequestText" style="margin:0 0 14px;font-size:12px;color:#e2e8f0;line-height:1.5;"></p>
+      <div class="grid-2">
+        <button id="btnWindAccept" class="btn-gold" style="border-radius:12px;padding:10px;font-size:12px;font-weight:900;">موافق</button>
+        <button id="btnWindReject" class="btn-dark" style="border-radius:12px;padding:10px;font-size:12px;font-weight:800;">رفض</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Prompt Modal -->
+  <div id="pinOverlay" class="modal-backdrop hidden" style="z-index:50;">
+    <div class="glass-hud modal-card" style="max-width:300px;">
+      <h3 style="margin:0 0 10px;font-size:14px;font-weight:900;color:#fcd34d;">أدخل الرمز السري</h3>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••"
+        style="width:100%;border-radius:12px;background:rgba(2,6,23,0.92);border:1px solid #475569;text-align:center;font-size:18px;font-weight:900;letter-spacing:0.4em;color:#fff;padding:10px;margin-bottom:10px;outline:none;" />
+      <div class="grid-2">
+        <button id="btnPinOk" class="btn-gold" style="border-radius:12px;padding:9px;font-size:12px;font-weight:900;">دخول</button>
+        <button id="btnPinCancel" class="btn-dark" style="border-radius:12px;padding:9px;font-size:12px;font-weight:800;">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Developer Cheat Panel (Locked in Online mode) -->
+  <div id="adminOverlay" class="modal-backdrop hidden" style="z-index:50;">
+    <div class="glass-hud modal-card" style="max-width:356px;border-color:rgba(251,191,36,0.55);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-size:12px;font-weight:900;color:#fcd34d;">لوحة التحكم الخاصة</span>
+        <span style="font-size:10px;font-weight:800;color:#6ee7b7;">أوفلاين / محلي</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button id="admHeal25" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:800;">+25% دم (صامت)</button>
+        <button id="admHealFull" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:800;">دم كامل</button>
+        <button id="admAutoHead" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:800;">هيدشوت مضمون</button>
+        <button id="admEnemyHurt" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:800;">تقليل دم الخصم -25%</button>
+        <button id="admFire95" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:900;border-color:rgba(251,146,60,0.65);color:#fed7aa;">🔥 سهم ناري 95</button>
+        <button id="admFire100" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:900;border-color:rgba(245,158,11,0.75);color:#fde047;">🔥 سهم ناري 100</button>
+        <button id="admIncendiaryArrow" class="btn-dark span-2" style="border-radius:12px;padding:9px;font-size:11px;font-weight:900;border-color:rgba(239,68,68,0.85);color:#fca5a5;">🌋 سهم ناري قاتل حارق (أبلع يا نوب)</button>
+        <button id="admDoubleDmg" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:800;color:#fde68a;">⚔️ ضربة مضاعفة ×2</button>
+        <button id="admExtraTurn" class="btn-dark" style="border-radius:12px;padding:8px;font-size:11px;font-weight:800;">دور إضافي</button>
+        <button id="admClearCheats" class="btn-dark span-2" style="border-radius:12px;padding:8px;font-size:11px;font-weight:800;color:#cbd5e1;">إلغاء الغش</button>
+      </div>
+      <button id="btnAdminClose" class="btn-gold" style="width:100%;border-radius:12px;padding:10px;font-size:12px;font-weight:900;">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- Lethal Shot Banner -->
+  <div id="tauntBanner" class="hidden">
+    <div style="font-size:44px;margin-bottom:4px;filter:drop-shadow(0 0 16px rgba(251,191,36,0.95));">👑🔥</div>
+    <div class="taunt-box">
+      <div class="taunt-text">أبلع يا نوب</div>
+    </div>
+  </div>
+
+  <script>
+    // Top-level constants defined before any game logic or rendering
+    const WORLD_W = 1600;
+    const WORLD_H = 900;
+    const GRAVITY = 520;
+    const WIND_SCALE = 18;
+    const MIN_SPEED = 360;
+    const MAX_SPEED = 1120;
+    const MAX_PULL_PX = 145;
+    const SECRET_PIN = '6363';
+
+    (function () {
+      'use strict';
+
+      function safeNum(v, fallback = 0) {
+        return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+      }
+
+      function clamp(v, min, max) {
+        const n = safeNum(v, min);
+        return Math.max(min, Math.min(max, n));
+      }
+
+      function lerp(a, b, t) {
+        return safeNum(a) + (safeNum(b) - safeNum(a)) * clamp(t, 0, 1);
+      }
+
+      function showFatalError(err) {
+        try {
+          const overlay = document.getElementById('errorOverlay');
+          const msg = document.getElementById('errorMessage');
+          const btn = document.getElementById('btnReloadApp');
+          if (msg) {
+            const detail = err && err.stack
+              ? String(err.stack).split('\n').slice(0, 2).join(' | ')
+              : (err && err.message ? err.message : String(err || 'خطأ غير معروف'));
+            msg.textContent = detail;
+          }
+          if (overlay) overlay.classList.remove('hidden');
+          if (btn && !btn.dataset.bound) {
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', () => window.location.reload());
+          }
+        } catch (_) {}
+      }
+
+      window.addEventListener('error', (e) => showFatalError(e.error || e.message));
+      window.addEventListener('unhandledrejection', (e) => showFatalError(e.reason));
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function initGame() {
+        const canvas = document.getElementById('gameCanvas');
+        if (!canvas) throw new Error('تعذر العثور على لوحة الرسم.');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('تعذر تهيئة سياق الرسم ثنائي الأبعاد.');
+
+        const ui = {
+          hud: document.getElementById('hudOverlay'),
+          tinyHint: document.getElementById('tinyHint'),
+          trackingBadge: document.getElementById('trackingBadge'),
+          menu: document.getElementById('menuOverlay'),
+          pause: document.getElementById('pauseOverlay'),
+          victory: document.getElementById('victoryOverlay'),
+          p1Card: document.getElementById('p1Card'),
+          p2Card: document.getElementById('p2Card'),
+          p1Name: document.getElementById('p1Name'),
+          p2Name: document.getElementById('p2Name'),
+          p1Score: document.getElementById('p1Score'),
+          p2Score: document.getElementById('p2Score'),
+          menuWinsSummary: document.getElementById('menuWinsSummary'),
+          p1HpText: document.getElementById('p1HpText'),
+          p2HpText: document.getElementById('p2HpText'),
+          p1HpFill: document.getElementById('p1HpFill'),
+          p2HpFill: document.getElementById('p2HpFill'),
+          p1HpTrail: document.getElementById('p1HpTrail'),
+          p2HpTrail: document.getElementById('p2HpTrail'),
+          roundBadge: document.getElementById('roundBadge'),
+          roundNum: document.getElementById('roundNum'),
+          mapHudName: document.getElementById('mapHudName'),
+          mapBanner: document.getElementById('mapBanner'),
+          legendHudBadge: document.getElementById('legendHudBadge'),
+          windArrow: document.getElementById('windArrow'),
+          windVal: document.getElementById('windVal'),
+          turnBadge: document.getElementById('turnBadge'),
+          btnFollowCam: document.getElementById('btnFollowCam'),
+          btnControlMode: document.getElementById('btnControlMode'),
+          controlIcon: document.getElementById('controlIcon'),
+          controlLabel: document.getElementById('controlLabel'),
+          btnGuideMode: document.getElementById('btnGuideMode'),
+          guideLabel: document.getElementById('guideLabel'),
+          btnWindToggle: document.getElementById('btnWindToggle'),
+          windToggleLabel: document.getElementById('windToggleLabel'),
+          btnOrientation: document.getElementById('btnOrientation'),
+          orientIcon: document.getElementById('orientIcon'),
+          orientLabel: document.getElementById('orientLabel'),
+          atmoIcon: document.getElementById('atmoIcon'),
+          soundIcon: document.getElementById('soundIcon'),
+          diffBlock: document.getElementById('diffBlock'),
+          onlineBox: document.getElementById('onlineBox'),
+          roomCodeInput: document.getElementById('roomCodeInput'),
+          onlineStatus: document.getElementById('onlineStatus'),
+          winnerTitle: document.getElementById('winnerTitle'),
+          winnerSub: document.getElementById('winnerSub'),
+          statAcc: document.getElementById('statAcc'),
+          statHead: document.getElementById('statHead'),
+          statHits: document.getElementById('statHits'),
+          statWins: document.getElementById('statWins'),
+          btnLegendMode: document.getElementById('btnLegendMode'),
+          legendBadge: document.getElementById('legendBadge'),
+          menuMapPicker: document.getElementById('menuMapPicker'),
+          btnOpenMapPreview: document.getElementById('btnOpenMapPreview'),
+          mapPreviewOverlay: document.getElementById('mapPreviewOverlay'),
+          mapPreviewCanvas: document.getElementById('mapPreviewCanvas'),
+          previewMapBadge: document.getElementById('previewMapBadge'),
+          previewMapTitle: document.getElementById('previewMapTitle'),
+          previewMapDesc: document.getElementById('previewMapDesc'),
+          previewMapList: document.getElementById('previewMapList'),
+          btnSelectPreviewMap: document.getElementById('btnSelectPreviewMap'),
+          btnCloseMapPreview: document.getElementById('btnCloseMapPreview'),
+          windRequestOverlay: document.getElementById('windRequestOverlay'),
+          windRequestText: document.getElementById('windRequestText'),
+          btnWindAccept: document.getElementById('btnWindAccept'),
+          btnWindReject: document.getElementById('btnWindReject'),
+          pinOverlay: document.getElementById('pinOverlay'),
+          pinInput: document.getElementById('pinInput'),
+          btnPinOk: document.getElementById('btnPinOk'),
+          btnPinCancel: document.getElementById('btnPinCancel'),
+          adminOverlay: document.getElementById('adminOverlay'),
+          btnAdminClose: document.getElementById('btnAdminClose'),
+          tauntBanner: document.getElementById('tauntBanner'),
+        };
+
+        const ATMOS = {
+          day: {
+            icon: '☀️',
+            sky: ['#0c4a6e', '#0284c7', '#7dd3fc', '#fef9c3'],
+            sun: '#fef9c3', sunGlow: 'rgba(254,249,195,0.65)', sunPos: [0.5, 0.22],
+            cloud: 'rgba(255,255,255,0.55)', stars: false,
+            mFar: '#0369a1', mMid: '#075985', mNear: '#0c4a6e',
+            gTop: '#22c55e', gMid: '#15803d', gDeep: '#052e16',
+          },
+          sunset: {
+            icon: '🌅',
+            sky: ['#1e1b4b', '#831843', '#ea580c', '#fde047'],
+            sun: '#fef08a', sunGlow: 'rgba(251,146,60,0.7)', sunPos: [0.5, 0.34],
+            cloud: 'rgba(254,215,170,0.34)', stars: false,
+            mFar: '#4c1d95', mMid: '#701a75', mNear: '#3b0764',
+            gTop: '#16a34a', gMid: '#166534', gDeep: '#052e16',
+          },
+          night: {
+            icon: '🌙',
+            sky: ['#020617', '#0f172a', '#1e1b4b', '#312e81'],
+            sun: '#f8fafc', sunGlow: 'rgba(186,230,253,0.45)', sunPos: [0.76, 0.2],
+            cloud: 'rgba(148,163,184,0.2)', stars: true,
+            mFar: '#0f172a', mMid: '#1e293b', mNear: '#090d16',
+            gTop: '#0d9488', gMid: '#115e59', gDeep: '#042f2e',
+          },
+        };
+
+        const audio = {
+          ctx: null,
+          init() {
+            if (this.ctx) return;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              try { this.ctx = new AudioCtx(); } catch (_) {}
+            }
+          },
+          resume() {
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          },
+          release(power) {
+            if (!state.sound || !this.ctx) return;
+            try {
+              const t = this.ctx.currentTime;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(150 + power * 120, t);
+              o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+              g.gain.setValueAtTime(0.1 * (0.4 + power * 0.6), t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+              o.connect(g).connect(this.ctx.destination);
+              o.start(t);
+              o.stop(t + 0.17);
+            } catch (_) {}
+          },
+          hit(head) {
+            if (!state.sound || !this.ctx) return;
+            try {
+              const t = this.ctx.currentTime;
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(head ? 210 : 130, t);
+              o.frequency.exponentialRampToValueAtTime(34, t + 0.18);
+              g.gain.setValueAtTime(0.26, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+              o.connect(g).connect(this.ctx.destination);
+              o.start(t);
+              o.stop(t + 0.21);
+            } catch (_) {}
+          },
+          victory() {
+            if (!state.sound || !this.ctx) return;
+            try {
+              const t = this.ctx.currentTime;
+              [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = 'triangle';
+                const st = t + i * 0.12;
+                o.frequency.setValueAtTime(freq, st);
+                g.gain.setValueAtTime(0.001, st);
+                g.gain.linearRampToValueAtTime(0.13, st + 0.04);
+                g.gain.exponentialRampToValueAtTime(0.001, st + 0.6);
+                o.connect(g).connect(this.ctx.destination);
+                o.start(st);
+                o.stop(st + 0.62);
+              });
+            } catch (_) {}
+          },
+        };
+
+        const camera = {
+          x: WORLD_W * 0.5,
+          y: 540,
+          zoom: 0.45,
+          targetX: WORLD_W * 0.5,
+          targetY: 540,
+          targetZoom: 0.45,
+        };
+
+        const state = {
+          mode: 'ai', // 'ai' | 'pvp' | 'online'
+          difficulty: 'medium',
+          legendMode: false,
+          atmosphere: 'sunset',
+          mapId: 0,
+          mapSelectionMode: 'manual',
+          phase: 'menu',
+          prevPhase: 'aiming',
+          turn: 0,
+          round: 1,
+          wins: [0, 0],
+          wind: 0,
+          windEnabled: true,
+          sound: true,
+          followCam: true,
+          controlMode: 'aim',
+          guideMode: 'short',
+          firstShotDone: false,
+          globalTime: 0,
+          timeScale: 1,
+          slowMoTimer: 0,
+          hitstopTimer: 0,
+          shakeAmp: 0,
+          shakeTime: 0,
+          aiThinkTimer: 0,
+          nextTurnTimer: 0,
+          phaseWatchdog: 0,
+          dragging: false,
+          panning: false,
+          activePointerId: null,
+          pointers: new Map(),
+          pinchStartDist: 0,
+          pinchStartZoom: 1,
+          dragStart: { x: 0, y: 0 },
+          dragCurrent: { x: 0, y: 0 },
+          panStartCamX: WORLD_W * 0.5,
+          panStartCamY: 540,
+          aimAngle: -0.52,
+          aimPower: 0,
+          adminFlags: {
+            autoHead: false,
+            extraTurn: false,
+            doubleDmg: false,
+            fire95: false,
+            fire100: false,
+            incendiaryArrow: false,
+          },
+          stats: { shots: [0, 0], hits: [0, 0], headshots: [0, 0], damage: [0, 0] },
+          online: {
+            role: 0,
+            connected: false,
+            peer: null,
+            conn: null,
+            roomCode: '',
+          },
+        };
+
+        let terrain = [];
+        let archers = [];
+        let activeArrow = null;
+        let stuckArrows = [];
+        let particles = [];
+        let floatTexts = [];
+        let fireZones = [];
+        let pendingWindRequest = null;
+        let roundTapCount = 0;
+        let roundTapTimer = null;
+        let tauntHideTimer = null;
+        let mapBannerTimer = null;
+        let previewMapId = 0;
+
+        const props = {
+          grass: [],
+          trees: [],
+          obstacles: [],
+          clouds: [],
+          stars: [],
+          windStreaks: [],
+        };
+
+        const MAPS = [
+          { id: 0, name: 'وادي الزمرد', desc: 'تلال خضراء متوازنة مع أشجار ومشاعل.', atmo: 'day',
+            sky: ['#0f766e', '#2dd4bf', '#bae6fd', '#fef9c3'], sun: '#fef9c3', rock: '#334155',
+            hFn: (nx) => 745 - Math.exp(-Math.pow((nx - 0.14) / 0.13, 2)) * 125 - Math.exp(-Math.pow((nx - 0.86) / 0.13, 2)) * 125 - Math.exp(-Math.pow((nx - 0.5) / 0.11, 2)) * 62,
+            obstacles: [{ x: 800, w: 46, h: 120 }] },
+          { id: 1, name: 'كثبان الشفق', desc: 'كثبان رملية ذهبية عالية مع سواتر صخرية.', atmo: 'sunset',
+            sky: ['#311042', '#9d174d', '#f97316', '#fde047'], sun: '#fef08a', rock: '#78350f',
+            hFn: (nx) => 770 - Math.sin(nx * Math.PI * 3.5) * 95 - Math.exp(-Math.pow((nx - 0.5) / 0.16, 2)) * 115,
+            obstacles: [{ x: 640, w: 38, h: 95 }, { x: 970, w: 38, h: 95 }] },
+          { id: 2, name: 'قمم الجليد', desc: 'منحدرات ثلجية حادة وأعمدة جليد عازلة.', atmo: 'night',
+            sky: ['#082f49', '#0369a1', '#7dd3fc', '#e0f2fe'], sun: '#f0f9ff', rock: '#38bdf8',
+            hFn: (nx) => 730 - Math.abs(Math.sin(nx * Math.PI * 4)) * 165 - Math.exp(-Math.pow((nx - 0.5) / 0.08, 2)) * 120,
+            obstacles: [{ x: 800, w: 42, h: 155 }] },
+          { id: 3, name: 'بركان الرماد', desc: 'حمم بركانية وصخور سوداء متفجرة.', atmo: 'sunset',
+            sky: ['#18080c', '#7f1d1d', '#dc2626', '#fb923c'], sun: '#fed7aa', rock: '#ea580c',
+            hFn: (nx) => 760 - Math.exp(-Math.pow((nx - 0.5) / 0.19, 2)) * 215 - Math.exp(-Math.pow((nx - 0.15) / 0.12, 2)) * 85 - Math.exp(-Math.pow((nx - 0.85) / 0.12, 2)) * 85,
+            obstacles: [{ x: 560, w: 36, h: 88 }, { x: 1040, w: 36, h: 88 }] },
+          { id: 4, name: 'أطلال بابل', desc: 'مدرجات أثرية وأعمدة حجرية قديمة.', atmo: 'sunset',
+            sky: ['#1e1b4b', '#7c2d12', '#d97706', '#fde68a'], sun: '#fef08a', rock: '#a16207',
+            hFn: (nx) => 735 - Math.floor(nx * 8) * 10 + Math.sin(nx * Math.PI * 2) * 55,
+            obstacles: [{ x: 670, w: 44, h: 145 }, { x: 930, w: 44, h: 145 }] },
+          { id: 5, name: 'غابة الظلال', desc: 'غابة كثيفة بأشجار عملاقة تحجب الزوايا.', atmo: 'night',
+            sky: ['#052e16', '#14532d', '#166534', '#4ade80'], sun: '#bbf7d0', rock: '#14532d',
+            hFn: (nx) => 755 - Math.cos(nx * Math.PI * 3) * 85 - Math.exp(-Math.pow((nx - 0.5) / 0.12, 2)) * 90,
+            obstacles: [{ x: 540, w: 34, h: 165 }, { x: 800, w: 34, h: 185 }, { x: 1060, w: 34, h: 165 }] },
+          { id: 6, name: 'جسر السحاب', desc: 'مرتفعات معلقة فوق الضباب مع أقواس حجرية.', atmo: 'day',
+            sky: ['#1e3a8a', '#3b82f6', '#93c5fd', '#eff6ff'], sun: '#ffffff', rock: '#94a3b8',
+            hFn: (nx) => 695 + Math.pow(nx - 0.5, 2) * 260,
+            obstacles: [{ x: 800, w: 54, h: 110 }] },
+          { id: 7, name: 'واحة السراب', desc: 'نخيل ورمال ناعمة مع صخور متفرقة.', atmo: 'day',
+            sky: ['#0369a1', '#06b6d4', '#fde68a', '#fef3c7'], sun: '#fef08a', rock: '#0d9488',
+            hFn: (nx) => 765 - Math.exp(-Math.pow((nx - 0.16) / 0.14, 2)) * 110 - Math.exp(-Math.pow((nx - 0.84) / 0.14, 2)) * 110,
+            obstacles: [{ x: 730, w: 34, h: 90 }, { x: 880, w: 34, h: 90 }] },
+          { id: 8, name: 'صخور الدم', desc: 'صخور حمراء شاهقة وتحدٍ تكتيكي مرتفع.', atmo: 'sunset',
+            sky: ['#2e0716', '#881337', '#e11d48', '#fda4af'], sun: '#fecdd3', rock: '#9f1239',
+            hFn: (nx) => 740 - Math.sin(nx * Math.PI * 5) * 115 - Math.exp(-Math.pow((nx - 0.5) / 0.1, 2)) * 130,
+            obstacles: [{ x: 620, w: 42, h: 135 }, { x: 980, w: 42, h: 135 }] },
+          { id: 9, name: 'معبد السبج', desc: 'معبد داكن متوهج بالذهب والسبج الأسود.', atmo: 'night',
+            sky: ['#09090b', '#18181b', '#312e81', '#4c1d95'], sun: '#fde047', rock: '#eab308',
+            hFn: (nx) => 735 - Math.exp(-Math.pow((nx - 0.5) / 0.25, 2)) * 120,
+            obstacles: [{ x: 520, w: 36, h: 120 }, { x: 800, w: 50, h: 165 }, { x: 1080, w: 36, h: 120 }] },
+        ];
+
+        function clearCheats() {
+          state.adminFlags = {
+            autoHead: false,
+            extraTurn: false,
+            doubleDmg: false,
+            fire95: false,
+            fire100: false,
+            incendiaryArrow: false,
+          };
+        }
+
+        function getMap(id = state.mapId) {
+          return MAPS[Math.abs(Math.floor(safeNum(id, 0))) % MAPS.length] || MAPS[0];
+        }
+
+        function getTerrainY(x) {
+          const nx = clamp(safeNum(x, 0) / WORLD_W, 0, 1);
+          const m = getMap();
+          const wave = Math.sin(safeNum(x, 0) * 0.011) * 8;
+          return safeNum(m.hFn(nx), 740) + wave;
+        }
+
+        function createArcher(idx) {
+          const x = idx === 0 ? 195 : WORLD_W - 195;
+          const maxHp = state.legendMode ? 500 : 100;
+          return {
+            idx,
+            x,
+            y: getTerrainY(x),
+            facing: idx === 0 ? 1 : -1,
+            aimAngle: idx === 0 ? -0.52 : Math.PI + 0.52,
+            draw: 0,
+            recoil: 0,
+            hp: maxHp,
+            maxHp,
+            flash: 0,
+            primary: idx === 0 ? '#38bdf8' : '#fb7185',
+            dark: idx === 0 ? '#1d4ed8' : '#9f1239',
+            cape: idx === 0 ? '#2563eb' : '#e11d48',
+          };
+        }
+
+        function rollWind() {
+          if (!state.windEnabled) {
+            state.wind = 0;
+            return;
+          }
+          state.wind = Number(((Math.random() * 2 - 1) * 11.5).toFixed(1));
+        }
+
+        function getFitZoom() {
+          const w = window.innerWidth || 360;
+          const h = window.innerHeight || 640;
+          return clamp(Math.min(w / (WORLD_W * 0.86), h / (WORLD_H * 0.76)), 0.18, 1.15);
+        }
+
+        function focusArcher(idx, instant = false) {
+          const a = archers[idx];
+          if (!a) return;
+          camera.targetX = clamp(a.x + a.facing * 120, 220, WORLD_W - 220);
+          camera.targetY = clamp(a.y - 120, 260, 680);
+          camera.targetZoom = clamp(getFitZoom() * 1.42, 0.32, 1.45);
+          if (instant) {
+            camera.x = camera.targetX;
+            camera.y = camera.targetY;
+            camera.zoom = camera.targetZoom;
+          }
+        }
+
+        function focusFullBattlefield(instant = false) {
+          camera.targetX = WORLD_W * 0.5;
+          camera.targetY = 540;
+          camera.targetZoom = getFitZoom();
+          if (instant) {
+            camera.x = camera.targetX;
+            camera.y = camera.targetY;
+            camera.zoom = camera.targetZoom;
+          }
+        }
+
+        function shake(amp, dur) {
+          state.shakeAmp = Math.max(state.shakeAmp, safeNum(amp));
+          state.shakeTime = Math.max(state.shakeTime, safeNum(dur));
+        }
+
+        function showLethalTaunt() {
+          if (!ui.tauntBanner) return;
+          clearTimeout(tauntHideTimer);
+          ui.tauntBanner.classList.remove('hidden', 'taunt-active');
+          void ui.tauntBanner.offsetWidth;
+          ui.tauntBanner.classList.add('taunt-active');
+          tauntHideTimer = setTimeout(() => {
+            ui.tauntBanner.classList.remove('taunt-active');
+            ui.tauntBanner.classList.add('hidden');
+          }, 2650);
+        }
+
+        function showMapBanner(mapObj) {
+          if (!ui.mapBanner || !mapObj) return;
+          clearTimeout(mapBannerTimer);
+          ui.mapBanner.textContent = `🗺️ ${mapObj.name}`;
+          ui.mapBanner.classList.remove('hidden');
+          ui.mapBanner.style.opacity = '1';
+          mapBannerTimer = setTimeout(() => {
+            ui.mapBanner.style.opacity = '0';
+            setTimeout(() => ui.mapBanner.classList.add('hidden'), 360);
+          }, 1800);
+        }
+
+        function drawMapThumbnail(canvasEl, mapObj) {
+          if (!canvasEl || !mapObj) return;
+          const c = canvasEl.getContext('2d');
+          if (!c) return;
+          const cw = canvasEl.width, ch = canvasEl.height;
+          const g = c.createLinearGradient(0, 0, 0, ch);
+          mapObj.sky.forEach((col, i) => g.addColorStop(i / (mapObj.sky.length - 1), col));
+          c.fillStyle = g;
+          c.fillRect(0, 0, cw, ch);
+
+          c.fillStyle = mapObj.sun;
+          c.beginPath(); c.arc(cw * 0.5, ch * 0.34, 9, 0, Math.PI * 2); c.fill();
+
+          c.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          c.beginPath();
+          c.moveTo(0, ch);
+          for (let px = 0; px <= cw; px += 8) {
+            const ty = (mapObj.hFn(px / cw) / WORLD_H) * ch;
+            c.lineTo(px, ty);
+          }
+          c.lineTo(cw, ch); c.closePath(); c.fill();
+
+          (mapObj.obstacles || []).forEach((ob) => {
+            const ox = (ob.x / WORLD_W) * cw;
+            const ty = (mapObj.hFn(ob.x / WORLD_W) / WORLD_H) * ch;
+            const oh = (ob.h / WORLD_H) * ch;
+            c.fillStyle = mapObj.rock;
+            c.fillRect(ox - 3, ty - oh, 6, oh);
+          });
+        }
+
+        function renderMapPickers() {
+          const buildList = (container, activeId, onPick) => {
+            if (!container) return;
+            container.innerHTML = '';
+            MAPS.forEach((m) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = `map-card${m.id === activeId ? ' active-map' : ''}`;
+              const thumb = document.createElement('canvas');
+              thumb.className = 'map-thumb';
+              thumb.width = 160;
+              thumb.height = 42;
+              drawMapThumbnail(thumb, m);
+              const title = document.createElement('div');
+              title.style.fontSize = '10px';
+              title.style.fontWeight = '900';
+              title.textContent = `${m.id + 1}. ${m.name}`;
+              btn.appendChild(thumb);
+              btn.appendChild(title);
+              btn.addEventListener('click', () => onPick(m.id));
+              container.appendChild(btn);
+            });
+          };
+
+          buildList(ui.menuMapPicker, state.mapId, (id) => {
+            state.mapId = id;
+            state.mapSelectionMode = 'manual';
+            setMapModeButtons('manual');
+            initWorld();
+            updateHud();
+            renderMapPickers();
+          });
+
+          if (!ui.mapPreviewOverlay.classList.contains('hidden')) {
+            const pm = getMap(previewMapId);
+            ui.previewMapBadge.textContent = `${pm.id + 1} / ${MAPS.length}`;
+            ui.previewMapTitle.textContent = pm.name;
+            ui.previewMapDesc.textContent = pm.desc;
+            drawMapThumbnail(ui.mapPreviewCanvas, pm);
+            buildList(ui.previewMapList, previewMapId, (id) => {
+              previewMapId = id;
+              renderMapPickers();
+            });
+          }
+        }
+
+        function initWorld() {
+          const m = getMap();
+          terrain = [];
+          for (let x = 0; x <= WORLD_W; x += 20) terrain.push({ x, y: getTerrainY(x) });
+          props.grass = [];
+          for (let x = 30; x < WORLD_W - 30; x += 18) {
+            if (Math.random() > 0.3) {
+              props.grass.push({ x, y: getTerrainY(x), h: 9 + Math.random() * 14, ph: Math.random() * 6.28 });
+            }
+          }
+          props.trees = [
+            { x: 65, y: getTerrainY(65), s: 0.95 },
+            { x: 520, y: getTerrainY(520), s: 0.72 },
+            { x: 880, y: getTerrainY(880), s: 0.78 },
+            { x: WORLD_W - 65, y: getTerrainY(WORLD_W - 65), s: 0.95 },
+          ];
+          props.obstacles = (m.obstacles || []).map((ob) => ({ ...ob, y: getTerrainY(ob.x) }));
+          props.clouds = Array.from({ length: 10 }, () => ({
+            x: Math.random() * WORLD_W, y: 120 + Math.random() * 200,
+            w: 110 + Math.random() * 150, h: 32 + Math.random() * 28, speed: 8 + Math.random() * 12,
+          }));
+          props.stars = Array.from({ length: 85 }, () => ({
+            x: Math.random() * WORLD_W, y: Math.random() * 440, r: 0.8 + Math.random() * 1.9, ph: Math.random() * 6.28,
+          }));
+          props.windStreaks = Array.from({ length: 18 }, () => ({
+            x: Math.random() * WORLD_W, y: 120 + Math.random() * 540, len: 36 + Math.random() * 54, speed: 0.6 + Math.random() * 0.8,
+          }));
+        }
+
+        function applyMap(mapId, showBanner = false) {
+          state.mapId = Math.abs(Math.floor(safeNum(mapId, 0))) % MAPS.length;
+          const m = getMap(state.mapId);
+          state.atmosphere = m.atmo || 'sunset';
+          initWorld();
+          if (archers.length === 2) {
+            archers[0].y = getTerrainY(archers[0].x);
+            archers[1].y = getTerrainY(archers[1].x);
+          }
+          if (showBanner) showMapBanner(m);
+          updateHud();
+        }
+
+        function spawnParticles(x, y, count, color, sMin, sMax, g = 340, szMin = 2.5, szMax = 6, lMin = 0.3, lMax = 0.85) {
+          const px = safeNum(x), py = safeNum(y);
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = sMin + Math.random() * (sMax - sMin);
+            const life = lMin + Math.random() * (lMax - lMin);
+            particles.push({
+              x: px, y: py, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+              gravity: g, size: szMin + Math.random() * (szMax - szMin),
+              color, life, maxLife: life,
+            });
+          }
+        }
+
+        function spawnText(x, y, text, color, scale = 1) {
+          floatTexts.push({ x: safeNum(x), y: safeNum(y), vy: -82, text, color, scale, life: 1.2, maxLife: 1.2 });
+        }
+
+        function resetWins() {
+          state.wins = [0, 0];
+          updateHud();
+        }
+
+        // --- PeerJS P2P helper with safe fallback & anti-tamper ---
+        function sendOnlineMsg(payload) {
+          if (state.mode !== 'online' || !state.online.conn || !state.online.conn.open) return;
+          try { state.online.conn.send(payload); } catch (_) {}
+        }
+
+        function bindPeerConn(conn) {
+          state.online.conn = conn;
+          conn.on('open', () => {
+            state.online.connected = true;
+            if (ui.onlineStatus) ui.onlineStatus.textContent = `متصل بالغرفة ${state.online.roomCode} ✅`;
+            if (state.online.role === 0) {
+              sendOnlineMsg({
+                type: 'sync_init',
+                mapId: state.mapId,
+                legendMode: state.legendMode,
+                wind: state.wind,
+                windEnabled: state.windEnabled,
+                wins: state.wins,
+              });
+            }
+          });
+          conn.on('data', (msg) => handleOnlineMsg(msg));
+          conn.on('close', () => {
+            state.online.connected = false;
+            if (ui.onlineStatus) ui.onlineStatus.textContent = 'انقطع اتصال الخصم';
+          });
+        }
+
+        function handleOnlineMsg(msg) {
+          if (!msg || typeof msg !== 'object') return;
+          clearCheats();
+          if (msg.type === 'sync_init') {
+            state.legendMode = Boolean(msg.legendMode);
+            state.windEnabled = Boolean(msg.windEnabled);
+            state.wind = clamp(safeNum(msg.wind, 0), -12, 12);
+            if (Array.isArray(msg.wins)) {
+              state.wins = [Math.max(0, Math.floor(safeNum(msg.wins[0]))), Math.max(0, Math.floor(safeNum(msg.wins[1])))];
+            }
+            applyMap(msg.mapId, true);
+            archers = [createArcher(0), createArcher(1)];
+            state.phase = 'aiming';
+            ui.menu.classList.add('hidden');
+            ui.hud.classList.remove('hidden');
+            focusArcher(0, true);
+            updateHud();
+          } else if (msg.type === 'shoot') {
+            const shooter = msg.owner === 1 ? 1 : 0;
+            const a = archers[shooter];
+            const safeAng = safeNum(msg.angle, shooter === 0 ? -0.52 : Math.PI + 0.52);
+            if (a) a.aimAngle = safeAng;
+            fireArrow(shooter, safeAng, clamp(msg.power, 0.12, 1), true);
+          } else if (msg.type === 'wind_request') {
+            pendingWindRequest = { nextEnabled: Boolean(msg.nextEnabled), fromRemote: true };
+            ui.windRequestText.textContent = `الخصم يطلب ${msg.nextEnabled ? 'تشغيل الرياح' : 'إيقاف الرياح'}. هل توافق؟`;
+            ui.windRequestOverlay.classList.remove('hidden');
+          } else if (msg.type === 'wind_response') {
+            if (msg.accepted) {
+              applyWindState(Boolean(msg.nextEnabled), true);
+            } else {
+              spawnText(camera.x, camera.y - 70, 'رفض الخصم تغيير الرياح', '#fca5a5', 0.9);
+            }
+          }
+        }
+
+        function ensurePeerJs(cb) {
+          if (window.Peer) { cb(null); return; }
+          const s = document.createElement('script');
+          s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+          s.async = true;
+          s.onload = () => cb(window.Peer ? null : new Error('تعذر تحميل PeerJS'));
+          s.onerror = () => cb(new Error('لا يوجد اتصال لتحميل PeerJS — استخدم الوضع المحلي'));
+          document.head.appendChild(s);
+        }
+
+        function hostOnlineRoom() {
+          const code = (ui.roomCodeInput.value || '').trim().toUpperCase() || `ARCH-${Math.floor(100 + Math.random() * 900)}`;
+          ui.roomCodeInput.value = code;
+          if (ui.onlineStatus) ui.onlineStatus.textContent = 'جاري إنشاء الغرفة...';
+          ensurePeerJs((err) => {
+            if (err) {
+              if (ui.onlineStatus) ui.onlineStatus.textContent = err.message;
+              return;
+            }
+            try {
+              if (state.online.peer) state.online.peer.destroy();
+              const peer = new window.Peer(code);
+              state.online.peer = peer;
+              state.online.role = 0;
+              state.online.roomCode = code;
+              peer.on('open', () => {
+                if (ui.onlineStatus) ui.onlineStatus.textContent = `الغرفة ${code} جاهزة — بانتظار الخصم...`;
+              });
+              peer.on('connection', (conn) => bindPeerConn(conn));
+              peer.on('error', () => {
+                if (ui.onlineStatus) ui.onlineStatus.textContent = 'تعذر إنشاء الغرفة — جرّب رمزاً آخر';
+              });
+            } catch (_) {
+              if (ui.onlineStatus) ui.onlineStatus.textContent = 'فشل تشغيل الاتصال المباشر';
+            }
+          });
+        }
+
+        function joinOnlineRoom() {
+          const code = (ui.roomCodeInput.value || '').trim().toUpperCase();
+          if (!code) {
+            if (ui.onlineStatus) ui.onlineStatus.textContent = 'أدخل رمز الغرفة أولاً';
+            return;
+          }
+          if (ui.onlineStatus) ui.onlineStatus.textContent = 'جاري الاتصال بالغرفة...';
+          ensurePeerJs((err) => {
+            if (err) {
+              if (ui.onlineStatus) ui.onlineStatus.textContent = err.message;
+              return;
+            }
+            try {
+              if (state.online.peer) state.online.peer.destroy();
+              const peer = new window.Peer();
+              state.online.peer = peer;
+              state.online.role = 1;
+              state.online.roomCode = code;
+              peer.on('open', () => {
+                const conn = peer.connect(code, { reliable: true });
+                bindPeerConn(conn);
+              });
+              peer.on('error', () => {
+                if (ui.onlineStatus) ui.onlineStatus.textContent = 'تعذر الدخول — تأكد من الرمز';
+              });
+            } catch (_) {
+              if (ui.onlineStatus) ui.onlineStatus.textContent = 'فشل الاتصال المباشر';
+            }
+          });
+        }
+
+        function updateHud() {
+          const p1 = archers[0], p2 = archers[1];
+          if (p1 && p2) {
+            ui.p1HpText.textContent = Math.max(0, Math.round(safeNum(p1.hp)));
+            ui.p2HpText.textContent = Math.max(0, Math.round(safeNum(p2.hp)));
+            const p1Pct = clamp((p1.hp / Math.max(1, p1.maxHp)) * 100, 0, 100);
+            const p2Pct = clamp((p2.hp / Math.max(1, p2.maxHp)) * 100, 0, 100);
+            ui.p1HpFill.style.width = `${p1Pct}%`;
+            ui.p2HpFill.style.width = `${p2Pct}%`;
+            ui.p1HpTrail.style.width = `${p1Pct}%`;
+            ui.p2HpTrail.style.width = `${p2Pct}%`;
+          }
+
+          ui.p1Score.textContent = state.wins[0];
+          ui.p2Score.textContent = state.wins[1];
+          if (ui.menuWinsSummary) {
+            const oppLabel = state.mode === 'ai' ? 'الذكاء' : 'الأحمر';
+            ui.menuWinsSummary.textContent = `الأزرق ${state.wins[0]} — ${state.wins[1]} ${oppLabel}`;
+          }
+
+          if (ui.legendHudBadge) ui.legendHudBadge.classList.toggle('hidden', !state.legendMode);
+          if (ui.legendBadge) {
+            ui.legendBadge.textContent = state.legendMode ? 'أسطوري (500)' : 'عادي (100)';
+            ui.legendBadge.style.color = state.legendMode ? '#fde047' : '#cbd5e1';
+          }
+          if (ui.btnLegendMode) ui.btnLegendMode.classList.toggle('active-opt', state.legendMode);
+
+          ui.roundNum.textContent = state.round;
+          if (ui.mapHudName) ui.mapHudName.textContent = getMap().name;
+          ui.windVal.textContent = state.windEnabled ? Math.abs(state.wind).toFixed(1) : '0.0';
+          ui.windArrow.style.transform = `rotate(${state.wind >= 0 ? 0 : 180}deg)`;
+          ui.windArrow.style.opacity = state.windEnabled ? '1' : '0.35';
+          ui.btnWindToggle.classList.toggle('pill-active', state.windEnabled);
+          ui.windToggleLabel.textContent = state.windEnabled ? 'الرياح: مفعلة' : 'الرياح: معطلة';
+
+          const isLandscape = window.innerWidth > window.innerHeight;
+          ui.orientIcon.textContent = isLandscape ? '📲' : '📱';
+          ui.orientLabel.textContent = isLandscape ? 'الشاشة: أفقي' : 'الشاشة: عمودي';
+          ui.btnOrientation.classList.toggle('pill-active', isLandscape);
+
+          ui.p1Card.classList.toggle('turn-glow', state.turn === 0 && state.phase === 'aiming');
+          ui.p2Card.classList.toggle('turn-glow', state.turn === 1 && state.phase === 'aiming');
+
+          if (state.phase === 'flying') {
+            ui.turnBadge.textContent = 'في الهواء!';
+            ui.turnBadge.style.color = '#fcd34d';
+          } else if (state.turn === 0) {
+            ui.turnBadge.textContent = 'دور الأزرق';
+            ui.turnBadge.style.color = '#7dd3fc';
+          } else {
+            ui.turnBadge.textContent = state.mode === 'ai' ? 'دور الذكاء' : 'دور الأحمر';
+            ui.turnBadge.style.color = '#fda4af';
+          }
+
+          ui.atmoIcon.textContent = ATMOS[state.atmosphere].icon;
+          ui.soundIcon.textContent = state.sound ? '🔊' : '🔇';
+          ui.p2Name.textContent = state.mode === 'ai' ? 'ذكاء' : 'الأحمر';
+
+          ui.btnFollowCam.classList.toggle('pill-active', state.followCam);
+          ui.btnControlMode.classList.toggle('pill-active', state.controlMode === 'pan');
+          ui.controlIcon.textContent = state.controlMode === 'aim' ? '🎯' : '✋';
+          ui.controlLabel.textContent = state.controlMode === 'aim' ? 'تصويب' : 'كاميرا';
+          ui.btnGuideMode.classList.toggle('pill-active', state.guideMode === 'off');
+          ui.guideLabel.textContent = state.guideMode === 'short' ? 'مسار: قصير' : 'مسار: إيقاف';
+
+          ui.trackingBadge.classList.toggle('hidden', !(state.followCam && state.phase === 'flying'));
+          ui.tinyHint.classList.toggle('hidden', state.firstShotDone || state.phase !== 'aiming');
+        }
+
+        function startMatch() {
+          if (state.mode !== 'online' && (state.mapSelectionMode === 'once' || state.mapSelectionMode === 'round')) {
+            applyMap(Math.floor(Math.random() * MAPS.length), true);
+          } else {
+            applyMap(state.mapId, true);
+          }
+          archers = [createArcher(0), createArcher(1)];
+          activeArrow = null;
+          stuckArrows = [];
+          particles = [];
+          floatTexts = [];
+          fireZones = [];
+          state.turn = 0;
+          state.round = 1;
+          state.slowMoTimer = 0;
+          state.hitstopTimer = 0;
+          state.phaseWatchdog = 0;
+          state.timeScale = 1;
+          state.dragging = false;
+          state.panning = false;
+          state.activePointerId = null;
+          state.pointers.clear();
+          clearCheats();
+          state.stats = { shots: [0, 0], hits: [0, 0], headshots: [0, 0], damage: [0, 0] };
+          if (state.mode !== 'online' || state.online.role === 0) rollWind();
+          state.phase = 'aiming';
+          ui.menu.classList.add('hidden');
+          ui.pause.classList.add('hidden');
+          ui.victory.classList.add('hidden');
+          ui.hud.classList.remove('hidden');
+          focusArcher(0, true);
+          updateHud();
+
+          if (state.mode === 'online' && state.online.role === 0) {
+            sendOnlineMsg({
+              type: 'sync_init',
+              mapId: state.mapId,
+              legendMode: state.legendMode,
+              wind: state.wind,
+              windEnabled: state.windEnabled,
+              wins: state.wins,
+            });
+          }
+        }
+
+        function nextTurn() {
+          if (!archers[0] || !archers[1]) {
+            startMatch();
+            return;
+          }
+          if (archers[0].hp <= 0 || archers[1].hp <= 0) {
+            const winner = archers[0].hp <= 0 ? 1 : 0;
+            state.wins[winner]++;
+            state.phase = 'gameover';
+            state.phaseWatchdog = 0;
+            audio.victory();
+            ui.trackingBadge.classList.add('hidden');
+            ui.winnerTitle.textContent = winner === 0 ? 'انتصار أسطوري! 🎉' : 'انتهت المبارزة!';
+            ui.winnerSub.textContent = winner === 0
+              ? 'الفارس الأزرق حسم جولة النصر'
+              : (state.mode === 'ai' ? 'فاز الذكاء الاصطناعي بجولة النصر' : 'فاز الفارس الأحمر بجولة النصر');
+            const s = state.stats.shots[0], h = state.stats.hits[0];
+            ui.statAcc.textContent = `${s > 0 ? Math.round((h / s) * 100) : 0}%`;
+            ui.statHead.textContent = state.stats.headshots[0];
+            ui.statHits.textContent = h;
+            if (ui.statWins) ui.statWins.textContent = `${state.wins[0]} - ${state.wins[1]}`;
+            ui.victory.classList.remove('hidden');
+            focusFullBattlefield();
+            updateHud();
+            return;
+          }
+          if (state.mode !== 'online' && state.adminFlags.extraTurn) {
+            state.adminFlags.extraTurn = false;
+            state.phase = 'aiming';
+            state.phaseWatchdog = 0;
+            focusArcher(state.turn);
+            if (state.mode === 'ai' && state.turn === 1) state.aiThinkTimer = 0.7;
+            updateHud();
+            return;
+          }
+          state.turn = 1 - state.turn;
+          if (state.turn === 0) {
+            state.round++;
+            if (state.mapSelectionMode === 'round' && state.mode !== 'online') {
+              let nextMap = Math.floor(Math.random() * MAPS.length);
+              if (MAPS.length > 1 && nextMap === state.mapId) nextMap = (nextMap + 1) % MAPS.length;
+              applyMap(nextMap, true);
+            }
+          }
+          if (state.mode !== 'online' || state.online.role === 0) rollWind();
+          state.phase = 'aiming';
+          state.phaseWatchdog = 0;
+          focusArcher(state.turn);
+          if (state.mode === 'ai' && state.turn === 1) state.aiThinkTimer = 0.85;
+          updateHud();
+        }
+
+        function solveExactShot(shooterIdx, targetHead = true) {
+          const shooter = archers[shooterIdx];
+          const target = archers[1 - shooterIdx];
+          if (!shooter || !target) return null;
+          const sx = shooter.x + shooter.facing * 34;
+          const sy = shooter.y - 68;
+          const tx = target.x;
+          const ty = targetHead ? target.y - 92 : target.y - 54;
+          const wAcc = state.windEnabled ? state.wind * WIND_SCALE : 0;
+
+          let best = { angle: shooter.facing === 1 ? -0.55 : Math.PI + 0.55, power: 0.72, err: Infinity };
+          for (let deg = 5; deg <= 82; deg += 1) {
+            const ang = shooter.facing === 1 ? -(deg * Math.PI) / 180 : Math.PI + (deg * Math.PI) / 180;
+            for (let p = 0.1; p <= 1.0; p += 0.015) {
+              const spd = MIN_SPEED + p * (MAX_SPEED - MIN_SPEED);
+              let x = sx, y = sy, vx = Math.cos(ang) * spd, vy = Math.sin(ang) * spd;
+              for (let t = 0; t < 6.0; t += 0.025) {
+                vx += wAcc * 0.025;
+                vy += GRAVITY * 0.025;
+                x += vx * 0.025;
+                y += vy * 0.025;
+                const d = Math.hypot(x - tx, y - ty);
+                if (d < best.err) {
+                  best = { angle: ang, power: p, err: d };
+                  if (d < 2.5) return best;
+                }
+                if (y > getTerrainY(x) + 20) break;
+              }
+            }
+          }
+          return best;
+        }
+
+        function fireArrow(shooterIdx, angle, power, fromRemote = false) {
+          const a = archers[shooterIdx];
+          if (!a) return;
+          const safeAng = safeNum(angle, a.facing === 1 ? -0.52 : Math.PI + 0.52);
+          const safePwr = clamp(power, 0.12, 1);
+          const spd = MIN_SPEED + safePwr * (MAX_SPEED - MIN_SPEED);
+          const hx = a.x + Math.cos(safeAng) * 34;
+          const hy = a.y - 68 + Math.sin(safeAng) * 34;
+
+          const allowCheats = state.mode !== 'online';
+          const isIncendiary = allowCheats && Boolean(state.adminFlags.incendiaryArrow);
+          const fixedDmg = allowCheats ? (state.adminFlags.fire100 ? 100 : (state.adminFlags.fire95 ? 95 : null)) : null;
+          const dmgMult = allowCheats && state.adminFlags.doubleDmg ? 2 : 1;
+          const isFire = isIncendiary || fixedDmg !== null;
+
+          activeArrow = {
+            owner: shooterIdx, x: hx, y: hy,
+            vx: Math.cos(safeAng) * spd, vy: Math.sin(safeAng) * spd,
+            angle: safeAng, trail: [], alive: true, flightTime: 0,
+            fireArrow: isFire,
+            incendiaryArrow: isIncendiary,
+            fixedDmg,
+            dmgMult,
+          };
+
+          if (allowCheats) {
+            state.adminFlags.fire95 = false;
+            state.adminFlags.fire100 = false;
+            state.adminFlags.incendiaryArrow = false;
+            state.adminFlags.doubleDmg = false;
+          }
+
+          if (!fromRemote && state.mode === 'online') {
+            sendOnlineMsg({ type: 'shoot', owner: shooterIdx, angle: safeAng, power: safePwr });
+          }
+
+          a.draw = 0;
+          a.recoil = 1;
+          state.stats.shots[shooterIdx]++;
+          if (shooterIdx === 0) state.firstShotDone = true;
+          state.phase = 'flying';
+          state.phaseWatchdog = 0;
+          audio.release(safePwr);
+          shake(4 + safePwr * 5, 0.12);
+          spawnParticles(hx, hy, isFire ? 22 : 9, isFire ? '#fb923c' : '#fde68a', 60, 190, 120, 2, 5, 0.2, 0.45);
+          updateHud();
+        }
+
+        function computeAI() {
+          const ai = archers[1], tgt = archers[0];
+          if (!ai || !tgt) { nextTurn(); return; }
+          const sx = ai.x - 24, sy = ai.y - 66, tx = tgt.x, ty = tgt.y - 58;
+          let best = { angle: Math.PI + 0.55, power: 0.7, err: Infinity };
+          const wAcc = state.windEnabled ? state.wind * WIND_SCALE : 0;
+          for (let deg = 24; deg <= 64; deg += 4) {
+            const ang = Math.PI + (deg * Math.PI) / 180;
+            for (let p = 0.38; p <= 0.98; p += 0.05) {
+              const spd = MIN_SPEED + p * (MAX_SPEED - MIN_SPEED);
+              let x = sx, y = sy, vx = Math.cos(ang) * spd, vy = Math.sin(ang) * spd;
+              for (let t = 0; t < 4.5; t += 0.06) {
+                vx += wAcc * 0.06; vy += GRAVITY * 0.06; x += vx * 0.06; y += vy * 0.06;
+                const d = Math.hypot(x - tx, y - ty);
+                if (d < best.err) best = { angle: ang, power: p, err: d };
+                if (y > getTerrainY(x)) break;
+              }
+            }
+          }
+          const sa = state.difficulty === 'easy' ? 0.12 : state.difficulty === 'medium' ? 0.05 : 0.015;
+          const sp = state.difficulty === 'easy' ? 0.13 : state.difficulty === 'medium' ? 0.06 : 0.02;
+          const ang = best.angle + (Math.random() * 2 - 1) * sa;
+          const pwr = clamp(best.power + (Math.random() * 2 - 1) * sp, 0.28, 1);
+          ai.aimAngle = ang;
+          fireArrow(1, ang, pwr);
+        }
+
+        function getPt(e) {
+          const r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+
+        function canLocalControlTurn() {
+          if (state.mode === 'ai') return state.turn === 0;
+          if (state.mode === 'online') return state.online.connected && state.turn === state.online.role;
+          return true;
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (state.phase !== 'aiming') return;
+          e.preventDefault();
+          audio.init();
+          audio.resume();
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          const pt = getPt(e);
+          state.pointers.set(e.pointerId, pt);
+          if (state.pointers.size === 2) {
+            const pts = Array.from(state.pointers.values());
+            state.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            state.pinchStartZoom = camera.targetZoom;
+            state.dragging = false;
+            state.panning = false;
+            return;
+          }
+          if (state.activePointerId !== null) return;
+          state.activePointerId = e.pointerId;
+          state.dragStart = pt;
+          state.dragCurrent = pt;
+          if (state.controlMode === 'pan' || !canLocalControlTurn()) {
+            state.panning = true;
+            state.panStartCamX = camera.targetX;
+            state.panStartCamY = camera.targetY;
+            return;
+          }
+          state.dragging = true;
+          state.aimPower = 0;
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!state.pointers.has(e.pointerId) || state.phase !== 'aiming') return;
+          e.preventDefault();
+          const pt = getPt(e);
+          state.pointers.set(e.pointerId, pt);
+          if (state.pointers.size === 2 && state.pinchStartDist > 0) {
+            const pts = Array.from(state.pointers.values());
+            const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            camera.targetZoom = clamp(state.pinchStartZoom * (d / state.pinchStartDist), getFitZoom() * 0.9, 1.9);
+            return;
+          }
+          if (e.pointerId !== state.activePointerId) return;
+          state.dragCurrent = pt;
+          if (state.panning) {
+            camera.targetX = clamp(state.panStartCamX + (state.dragStart.x - pt.x) / camera.zoom, 120, WORLD_W - 120);
+            camera.targetY = clamp(state.panStartCamY + (state.dragStart.y - pt.y) / camera.zoom, 140, 740);
+            return;
+          }
+          if (!state.dragging) return;
+          const dx = state.dragStart.x - pt.x;
+          const dy = state.dragStart.y - pt.y;
+          const dist = Math.hypot(dx, dy);
+          state.aimPower = clamp(dist / MAX_PULL_PX, 0, 1);
+          if (dist > 6) {
+            let ang = Math.atan2(dy, dx);
+            const a = archers[state.turn];
+            if (a) {
+              if (a.facing === 1) ang = clamp(ang, -Math.PI * 0.48, Math.PI * 0.14);
+              else if (ang < 0 && ang > -Math.PI * 0.52) ang = -Math.PI * 0.52;
+              else if (ang > 0 && ang < Math.PI * 0.86) ang = Math.PI * 0.86;
+              state.aimAngle = ang;
+              a.aimAngle = ang;
+              a.draw = state.aimPower;
+            }
+          }
+        });
+
+        function endPointer(e) {
+          if (e) {
+            state.pointers.delete(e.pointerId);
+            try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+          } else {
+            state.pointers.clear();
+          }
+          if (state.pointers.size < 2) state.pinchStartDist = 0;
+          if (e && e.pointerId !== state.activePointerId) return;
+          state.activePointerId = null;
+          if (state.panning) { state.panning = false; return; }
+          if (!state.dragging) return;
+          state.dragging = false;
+          const a = archers[state.turn];
+          if (state.phase === 'aiming' && state.aimPower >= 0.12) {
+            let finalAngle = state.aimAngle;
+            let finalPower = state.aimPower;
+            if (state.mode !== 'online' && state.adminFlags.autoHead) {
+              const solved = solveExactShot(state.turn, true);
+              if (solved) { finalAngle = solved.angle; finalPower = solved.power; if (a) a.aimAngle = finalAngle; }
+              state.adminFlags.autoHead = false;
+            }
+            fireArrow(state.turn, finalAngle, finalPower, false);
+          } else if (a) {
+            a.draw = 0;
+          }
+          state.aimPower = 0;
+        }
+
+        canvas.addEventListener('pointerup', endPointer);
+        canvas.addEventListener('pointercancel', endPointer);
+
+        function checkHit(arr, tgt) {
+          if (!arr || !tgt) return null;
+          const dx = arr.x - tgt.x;
+          const dy = arr.y - tgt.y;
+          if (Math.hypot(dx, dy + 92) <= 27) return { zone: 'head', dmg: 52, label: 'ضربة رأس!', color: '#fbbf24' };
+          if (Math.abs(dx) <= 27 && dy >= -80 && dy <= -24) return { zone: 'torso', dmg: 28, label: 'إصابة مباشرة!', color: '#f87171' };
+          if (Math.abs(dx) <= 29 && dy > -24 && dy <= 4) return { zone: 'legs', dmg: 17, label: 'إصابة بالساق', color: '#fdba74' };
+          return null;
+        }
+
+        function update(rawDt) {
+          const dt = clamp(safeNum(rawDt, 0.016), 0, 0.05);
+          state.globalTime += dt;
+          if (state.hitstopTimer > 0) { state.hitstopTimer -= dt; return; }
+          if (state.slowMoTimer > 0) { state.slowMoTimer -= dt; state.timeScale = lerp(state.timeScale, 0.25, 0.25); }
+          else state.timeScale = lerp(state.timeScale, 1, 0.15);
+          const simDt = dt * state.timeScale;
+          if (state.shakeTime > 0) state.shakeTime -= dt; else state.shakeAmp = 0;
+
+          if (state.phase === 'flying' || state.phase === 'impact') {
+            state.phaseWatchdog += dt;
+            if (state.phaseWatchdog > 12) {
+              activeArrow = null;
+              nextTurn();
+              return;
+            }
+          } else {
+            state.phaseWatchdog = 0;
+          }
+
+          const ws = state.windEnabled ? state.wind * 10 : 0;
+          props.clouds.forEach((c) => {
+            c.x += (c.speed + ws * 0.4) * dt;
+            if (c.x > WORLD_W + 180) c.x = -180;
+            if (c.x < -180) c.x = WORLD_W + 180;
+          });
+          if (state.windEnabled && Math.abs(state.wind) > 0.1) {
+            props.windStreaks.forEach((s) => {
+              s.x += state.wind * 26 * s.speed * dt;
+              if (s.x > WORLD_W + 120) s.x = -120;
+              if (s.x < -120) s.x = WORLD_W + 120;
+            });
+          }
+
+          archers.forEach((a) => {
+            if (!a) return;
+            if (a.flash > 0) a.flash = Math.max(0, a.flash - dt * 3);
+            if (a.recoil > 0) a.recoil = Math.max(0, a.recoil - dt * 4);
+          });
+          stuckArrows.forEach((sa) => { if (sa.wobble > 0) sa.wobble = Math.max(0, sa.wobble - dt * 1.8); });
+
+          if (state.phase === 'aiming' && state.mode === 'ai' && state.turn === 1) {
+            state.aiThinkTimer -= dt;
+            if (state.aiThinkTimer <= 0) computeAI();
+          }
+
+          for (let i = fireZones.length - 1; i >= 0; i--) {
+            const fz = fireZones[i];
+            fz.life -= dt;
+            fz.tickTimer -= dt;
+            if (Math.random() < 0.75) {
+              spawnParticles(
+                fz.x + (Math.random() - 0.5) * fz.radius * 1.5,
+                fz.y - Math.random() * 22,
+                1,
+                Math.random() > 0.35 ? '#f97316' : '#fef08a',
+                25, 110, -150, 2.5, 6.5, 0.3, 0.75
+              );
+            }
+            if (fz.tickTimer <= 0) {
+              fz.tickTimer = 0.45;
+              archers.forEach((arc) => {
+                if (arc && arc.idx !== fz.owner && arc.hp > 0) {
+                  const dist = Math.hypot(arc.x - fz.x, (arc.y - 40) - fz.y);
+                  if (dist <= fz.radius + 42) {
+                    const burnDmg = state.legendMode ? 65 : 18;
+                    arc.hp = Math.max(0, arc.hp - burnDmg);
+                    arc.flash = 0.75;
+                    state.stats.damage[fz.owner] += burnDmg;
+                    spawnText(arc.x, arc.y - 108, `🔥 -${burnDmg}`, '#fb923c', 0.85);
+                    updateHud();
+                  }
+                }
+              });
+            }
+            if (fz.life <= 0) fireZones.splice(i, 1);
+          }
+
+          if (activeArrow && activeArrow.alive) {
+            const ar = activeArrow;
+            ar.flightTime += simDt;
+            const wAcc = state.windEnabled ? state.wind * WIND_SCALE : 0;
+            ar.vx = safeNum(ar.vx) + wAcc * simDt;
+            ar.vy = safeNum(ar.vy) + GRAVITY * simDt;
+            ar.x = safeNum(ar.x) + ar.vx * simDt;
+            ar.y = safeNum(ar.y) + ar.vy * simDt;
+            ar.angle = Math.atan2(ar.vy, ar.vx);
+            ar.trail.push({ x: ar.x, y: ar.y });
+            if (ar.trail.length > (ar.fireArrow ? 42 : 26)) ar.trail.shift();
+            if (ar.fireArrow && Math.random() < 0.9) {
+              spawnParticles(ar.x, ar.y, 2, '#f97316', 25, 115, -60, 2.5, 6, 0.2, 0.45);
+            }
+
+            const fitZ = getFitZoom();
+            if (state.followCam) {
+              camera.targetX = clamp(ar.x + ar.vx * 0.08, 220, WORLD_W - 220);
+              camera.targetY = clamp(ar.y - 20, 220, 680);
+              camera.targetZoom = fitZ * 1.95;
+            } else {
+              camera.targetX = WORLD_W * 0.5;
+              camera.targetY = 540;
+              camera.targetZoom = fitZ;
+            }
+
+            const opp = archers[1 - ar.owner];
+            const hit = opp && opp.hp > 0 ? checkHit(ar, opp) : null;
+            const hitObs = (props.obstacles || []).find((ob) =>
+              Math.abs(ar.x - ob.x) <= ob.w * 0.52 && ar.y >= ob.y - ob.h && ar.y <= ob.y + 6
+            );
+
+            if (hitObs && !ar.incendiaryArrow) {
+              ar.alive = false;
+              stuckArrows.push({ x: ar.x, y: ar.y, angle: ar.angle, wobble: 1 });
+              spawnParticles(ar.x, ar.y, 14, getMap().rock, 50, 160, 280, 2.5, 5, 0.25, 0.6);
+              spawnText(ob.x, ob.y - ob.h - 24, 'عائق!', '#cbd5e1', 0.85);
+              state.phase = 'impact';
+              state.nextTurnTimer = 0.85;
+              updateHud();
+            } else if (hit && opp) {
+              ar.alive = false;
+              let finalDmg = hit.dmg * (ar.dmgMult || 1);
+              if (ar.incendiaryArrow) {
+                finalDmg = opp.hp;
+                opp.hp = 0;
+              } else if (ar.fixedDmg !== null) {
+                finalDmg = ar.fixedDmg;
+                opp.hp = Math.max(0, opp.hp - finalDmg);
+              } else {
+                opp.hp = Math.max(0, opp.hp - finalDmg);
+              }
+              opp.flash = 1;
+              state.stats.hits[ar.owner]++;
+              state.stats.damage[ar.owner] += finalDmg;
+
+              if (ar.incendiaryArrow) {
+                fireZones.push({ x: opp.x, y: getTerrainY(opp.x), radius: 165, life: 6.0, tickTimer: 0.2, owner: ar.owner });
+              }
+
+              const didKill = opp.hp <= 0;
+              const showTaunt = ar.incendiaryArrow || (ar.fixedDmg === 100 && didKill);
+
+              if (showTaunt) {
+                state.stats.headshots[ar.owner]++;
+                state.slowMoTimer = 1.05;
+                state.hitstopTimer = 0.1;
+                shake(18, 0.42);
+                camera.targetX = opp.x;
+                camera.targetY = opp.y - 75;
+                camera.targetZoom = fitZ * 2.2;
+                spawnParticles(ar.x, ar.y, 50, '#fbbf24', 140, 480, 440, 3, 8, 0.45, 1.1);
+                spawnParticles(ar.x, ar.y, 38, '#ef4444', 100, 380, 480, 3, 7, 0.35, 0.95);
+                showLethalTaunt();
+              } else {
+                if (hit.zone === 'head') state.stats.headshots[ar.owner]++;
+                shake(hit.zone === 'head' ? 8 : 5, 0.18);
+                spawnParticles(ar.x, ar.y, ar.fireArrow ? 26 : 16, ar.fireArrow ? '#f97316' : '#ef4444', 70, 260, 450, 2.5, 6, 0.25, 0.75);
+                const lbl = ar.fixedDmg !== null ? `🔥 سهم ناري -${finalDmg}` : `${hit.label} -${finalDmg}`;
+                spawnText(opp.x, opp.y - 118, lbl, ar.fireArrow ? '#fb923c' : hit.color, 1);
+              }
+              stuckArrows.push({ x: ar.x, y: ar.y, angle: ar.angle, wobble: 1 });
+              audio.hit(hit.zone === 'head' || showTaunt);
+              state.phase = 'impact';
+              state.nextTurnTimer = showTaunt ? 1.95 : (hit.zone === 'head' ? 1.55 : 1.05);
+              updateHud();
+            } else if (ar.y >= getTerrainY(ar.x) || ar.x < -140 || ar.x > WORLD_W + 140 || ar.flightTime > 8.5) {
+              ar.alive = false;
+              if (ar.x >= 0 && ar.x <= WORLD_W) {
+                const gy = getTerrainY(ar.x);
+                stuckArrows.push({ x: ar.x, y: gy, angle: ar.angle, wobble: 1 });
+                if (ar.incendiaryArrow) {
+                  fireZones.push({ x: ar.x, y: gy, radius: 170, life: 6.0, tickTimer: 0.2, owner: ar.owner });
+                  spawnParticles(ar.x, gy, 44, '#f97316', 90, 320, 260, 3, 7, 0.4, 0.95);
+                  shake(14, 0.35);
+                } else {
+                  spawnParticles(ar.x, gy, 12, '#a8a29e', 40, 140, 300, 2.5, 5, 0.25, 0.55);
+                  shake(4, 0.1);
+                }
+              }
+              state.phase = 'impact';
+              state.nextTurnTimer = ar.incendiaryArrow ? 1.35 : 0.85;
+              updateHud();
+            }
+          }
+
+          if (state.phase === 'impact') {
+            state.nextTurnTimer -= dt;
+            if (state.nextTurnTimer <= 0) { activeArrow = null; nextTurn(); }
+          }
+
+          const camLerp = state.phase === 'flying' && state.followCam ? 0.14 : 0.08;
+          camera.x = lerp(camera.x, camera.targetX, camLerp);
+          camera.y = lerp(camera.y, camera.targetY, camLerp);
+          camera.zoom = lerp(camera.zoom, camera.targetZoom, 0.08);
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.life -= simDt;
+            if (p.life <= 0) { particles.splice(i, 1); continue; }
+            p.vy += p.gravity * simDt;
+            p.x += p.vx * simDt;
+            p.y += p.vy * simDt;
+          }
+          for (let i = floatTexts.length - 1; i >= 0; i--) {
+            const ft = floatTexts[i];
+            ft.life -= dt;
+            if (ft.life <= 0) { floatTexts.splice(i, 1); continue; }
+            ft.y += ft.vy * dt;
+            ft.vy *= 0.95;
+          }
+        }
+
+        function drawSky(w, h) {
+          const a = ATMOS[state.atmosphere];
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          a.sky.forEach((c, i) => g.addColorStop(i / (a.sky.length - 1), c));
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          if (a.stars) {
+            props.stars.forEach((s) => {
+              const sx = ((s.x - camera.x * 0.05) % w + w) % w;
+              const sy = s.y * (h / 920);
+              ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.sin(state.globalTime * 2.4 + s.ph) * 0.35})`;
+              ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
+            });
+          }
+
+          const sunX = w * a.sunPos[0], sunY = h * a.sunPos[1];
+          const sg = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 130);
+          sg.addColorStop(0, a.sunGlow); sg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunX, sunY, 130, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = a.sun; ctx.beginPath(); ctx.arc(sunX, sunY, 36, 0, Math.PI * 2); ctx.fill();
+
+          const drawM = (base, amp, col, seed) => {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.moveTo(0, h);
+            for (let x = 0; x <= w + 32; x += 32) {
+              ctx.lineTo(x, h * base - Math.abs(Math.sin(x * 0.004 * seed)) * amp - Math.sin(x * 0.009 + seed) * (amp * 0.3));
+            }
+            ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+          };
+          drawM(0.56, 110, a.mFar, 1.3);
+          drawM(0.64, 85, a.mMid, 2.1);
+          drawM(0.72, 60, a.mNear, 3.3);
+        }
+
+        function drawArrowShape(x, y, ang, sc = 1, isFire = false) {
+          ctx.save();
+          ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+          ctx.strokeStyle = isFire ? '#fed7aa' : '#f5f5f4'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(24, 0); ctx.stroke();
+          ctx.fillStyle = isFire ? '#f97316' : '#cbd5e1';
+          ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(18, -6.5); ctx.lineTo(18, 6.5); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = isFire ? '#ef4444' : '#fbbf24';
+          ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-34, -7); ctx.lineTo(-28, 0); ctx.lineTo(-34, 7); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawArcher(a) {
+          ctx.save();
+          ctx.translate(a.x, a.y);
+          ctx.fillStyle = 'rgba(0,0,0,0.4)';
+          ctx.beginPath(); ctx.ellipse(0, 3, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
+
+          const cd = -a.facing;
+          const ww = (state.windEnabled ? state.wind * 2.5 : 0) + Math.sin(state.globalTime * 5 + a.idx) * 9;
+          ctx.fillStyle = a.flash > 0.2 ? '#fff' : a.cape;
+          ctx.beginPath();
+          ctx.moveTo(0, -76);
+          ctx.quadraticCurveTo(cd * 30 + ww * 0.5, -46, cd * 52 + ww, -10);
+          ctx.lineTo(cd * 16 + ww * 0.3, -20); ctx.closePath(); ctx.fill();
+
+          ctx.save();
+          ctx.translate(cd * 14, -56); ctx.rotate(cd * 0.35);
+          ctx.fillStyle = '#78350f';
+          drawRoundRect(ctx, -6, -20, 12, 34, 4); ctx.fill();
+          ctx.restore();
+
+          ctx.strokeStyle = a.flash > 0.2 ? '#fff' : '#1e293b'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-9, -34); ctx.lineTo(-16, -4); ctx.moveTo(9, -34); ctx.lineTo(16, -4); ctx.stroke();
+
+          ctx.fillStyle = a.flash > 0.2 ? '#fff' : a.dark;
+          drawRoundRect(ctx, -18, -76, 36, 48, 10); ctx.fill();
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.stroke();
+
+          ctx.fillStyle = a.flash > 0.2 ? '#fff' : '#fde68a';
+          ctx.beginPath(); ctx.arc(0, -92, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = a.flash > 0.2 ? '#fff' : a.primary;
+          ctx.beginPath(); ctx.arc(0, -96, 17, Math.PI, Math.PI * 2); ctx.fill();
+
+          ctx.save();
+          ctx.translate(0, -68); ctx.rotate(a.aimAngle);
+          const ten = a.draw, pull = ten * 30, bx = 34, tip = ten * 12;
+          ctx.translate(a.recoil * -6, 0);
+          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(bx - tip, -44); ctx.quadraticCurveTo(bx + 18, 0, bx - tip, 44); ctx.stroke();
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(bx - tip, -44); ctx.lineTo(bx - pull, 0); ctx.lineTo(bx - tip, 44); ctx.stroke();
+          if (state.phase === 'aiming' && state.turn === a.idx) drawArrowShape(bx - pull + 32, 0, 0, 1.05, false);
+          ctx.restore();
+          ctx.restore();
+        }
+
+        function drawTrajectory(a) {
+          if (state.guideMode === 'off' || !state.dragging || state.aimPower < 0.1) return;
+          const spd = MIN_SPEED + state.aimPower * (MAX_SPEED - MIN_SPEED);
+          let x = a.x + Math.cos(state.aimAngle) * 34;
+          let y = a.y - 68 + Math.sin(state.aimAngle) * 34;
+          let vx = Math.cos(state.aimAngle) * spd;
+          let vy = Math.sin(state.aimAngle) * spd;
+          const wAcc = state.windEnabled ? state.wind * WIND_SCALE : 0;
+          const steps = state.guideMode === 'short' ? 10 : 18;
+          for (let i = 1; i <= steps; i++) {
+            vx += wAcc * 0.04; vy += GRAVITY * 0.04; x += vx * 0.04; y += vy * 0.04;
+            ctx.fillStyle = `rgba(254,240,138,${(1 - i / (steps + 2)) * 0.75})`;
+            ctx.beginPath(); ctx.arc(x, y, Math.max(2, 5.5 - i * 0.2), 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        function render() {
+          const w = window.innerWidth || 360, h = window.innerHeight || 640;
+          ctx.clearRect(0, 0, w, h);
+          drawSky(w, h);
+
+          const sx = state.shakeTime > 0 ? (Math.random() - 0.5) * state.shakeAmp : 0;
+          const sy = state.shakeTime > 0 ? (Math.random() - 0.5) * state.shakeAmp : 0;
+
+          ctx.save();
+          ctx.translate(w * 0.5 + sx, h * 0.58 + sy);
+          ctx.scale(camera.zoom, camera.zoom);
+          ctx.translate(-camera.x, -camera.y);
+
+          ctx.fillStyle = ATMOS[state.atmosphere].cloud;
+          props.clouds.forEach((c) => { ctx.beginPath(); ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.45, 0, 0, Math.PI * 2); ctx.fill(); });
+
+          if (state.windEnabled && Math.abs(state.wind) > 0.1) {
+            const alpha = clamp(Math.abs(state.wind) / 14, 0.12, 0.45);
+            const dir = state.wind >= 0 ? 1 : -1;
+            ctx.strokeStyle = `rgba(224,242,254,${alpha})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
+            props.windStreaks.forEach((s) => {
+              ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + s.len * dir * (0.6 + Math.abs(state.wind) / 12), s.y); ctx.stroke();
+            });
+          }
+
+          if (terrain.length > 0) {
+            const a = ATMOS[state.atmosphere];
+            const tg = ctx.createLinearGradient(0, 500, 0, WORLD_H + 220);
+            tg.addColorStop(0, a.gTop); tg.addColorStop(0.28, a.gMid); tg.addColorStop(1, a.gDeep);
+            ctx.fillStyle = tg;
+            ctx.beginPath();
+            ctx.moveTo(-180, WORLD_H + 260); ctx.lineTo(-180, terrain[0].y);
+            for (let i = 0; i < terrain.length; i++) ctx.lineTo(terrain[i].x, terrain[i].y);
+            ctx.lineTo(WORLD_W + 180, terrain[terrain.length - 1].y); ctx.lineTo(WORLD_W + 180, WORLD_H + 260);
+            ctx.closePath(); ctx.fill();
+
+            ctx.strokeStyle = state.atmosphere === 'day' ? '#a3e635' : state.atmosphere === 'sunset' ? '#d97706' : '#475569';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            for (let i = 0; i < terrain.length; i++) { if (i === 0) ctx.moveTo(terrain[i].x, terrain[i].y); else ctx.lineTo(terrain[i].x, terrain[i].y); }
+            ctx.stroke();
+          }
+
+          props.trees.forEach((tr) => {
+            ctx.save(); ctx.translate(tr.x, tr.y); ctx.scale(tr.s, tr.s);
+            ctx.fillStyle = '#3f2718'; ctx.fillRect(-7, -36, 14, 42);
+            ctx.fillStyle = state.atmosphere === 'day' ? '#166534' : state.atmosphere === 'sunset' ? '#14532d' : '#0f172a';
+            ctx.beginPath(); ctx.moveTo(-36, -24); ctx.lineTo(0, -104); ctx.lineTo(36, -24); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(-28, -56); ctx.lineTo(0, -124); ctx.lineTo(28, -56); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          });
+
+          (props.obstacles || []).forEach((ob) => {
+            ctx.save();
+            ctx.translate(ob.x, ob.y);
+            ctx.fillStyle = getMap().rock;
+            drawRoundRect(ctx, -ob.w * 0.5, -ob.h, ob.w, ob.h, 6);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          fireZones.forEach((fz) => {
+            const alpha = clamp(fz.life / 6.0, 0.18, 0.65);
+            const fg = ctx.createRadialGradient(fz.x, fz.y, 8, fz.x, fz.y, fz.radius);
+            fg.addColorStop(0, `rgba(254,240,138,${alpha})`);
+            fg.addColorStop(0.45, `rgba(249,115,22,${alpha * 0.88})`);
+            fg.addColorStop(1, 'rgba(220,38,38,0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.ellipse(fz.x, fz.y, fz.radius, 34, 0, 0, Math.PI * 2); ctx.fill();
+          });
+
+          stuckArrows.forEach((sa) => {
+            const wb = Math.sin(state.globalTime * 28) * sa.wobble * 0.14;
+            drawArrowShape(sa.x, sa.y, sa.angle + wb, 0.9, false);
+          });
+
+          if (archers[0]) drawArcher(archers[0]);
+          if (archers[1]) drawArcher(archers[1]);
+          if (state.phase === 'aiming' && archers[state.turn]) drawTrajectory(archers[state.turn]);
+
+          if (activeArrow) {
+            for (let i = 1; i < activeArrow.trail.length; i++) {
+              const p0 = activeArrow.trail[i - 1], p1 = activeArrow.trail[i];
+              ctx.strokeStyle = activeArrow.fireArrow
+                ? `rgba(251,146,60,${(i / activeArrow.trail.length) * 0.78})`
+                : `rgba(254,240,138,${(i / activeArrow.trail.length) * 0.52})`;
+              ctx.lineWidth = (i / activeArrow.trail.length) * (activeArrow.fireArrow ? 8 : 5);
+              ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+            }
+            drawArrowShape(activeArrow.x, activeArrow.y, activeArrow.angle, 1.08, activeArrow.fireArrow);
+          }
+
+          particles.forEach((p) => {
+            ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+
+          floatTexts.forEach((ft) => {
+            ctx.save();
+            ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
+            ctx.font = `900 ${Math.round(24 * ft.scale)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 4;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+          });
+
+          ctx.restore();
+
+          if (state.phase === 'aiming' && state.dragging) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251,191,36,0.8)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
+            ctx.beginPath(); ctx.arc(state.dragStart.x, state.dragStart.y, 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = 'rgba(56,189,248,0.9)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(state.dragStart.x, state.dragStart.y); ctx.lineTo(state.dragCurrent.x, state.dragCurrent.y); ctx.stroke();
+            ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(state.dragCurrent.x, state.dragCurrent.y, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = window.innerWidth || 360, h = window.innerHeight || 640;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (state.phase === 'aiming' || state.phase === 'menu') focusArcher(state.turn || 0, true);
+        }
+
+        let last = performance.now();
+        function loop(now) {
+          try {
+            const dt = (now - last) / 1000;
+            last = now;
+            if (state.phase !== 'paused') update(dt);
+            render();
+            requestAnimationFrame(loop);
+          } catch (err) {
+            showFatalError(err);
+          }
+        }
+
+        function setMode(nextMode) {
+          state.mode = nextMode;
+          document.getElementById('modeAI').classList.toggle('active-opt', nextMode === 'ai');
+          document.getElementById('modePVP').classList.toggle('active-opt', nextMode === 'pvp');
+          document.getElementById('modeOnline').classList.toggle('active-opt', nextMode === 'online');
+          ui.diffBlock.classList.toggle('hidden', nextMode !== 'ai');
+          ui.onlineBox.classList.toggle('hidden', nextMode !== 'online');
+          if (nextMode === 'online') clearCheats();
+          updateHud();
+        }
+
+        document.getElementById('modeAI').addEventListener('click', () => setMode('ai'));
+        document.getElementById('modePVP').addEventListener('click', () => setMode('pvp'));
+        document.getElementById('modeOnline').addEventListener('click', () => setMode('online'));
+        document.getElementById('btnHostRoom').addEventListener('click', hostOnlineRoom);
+        document.getElementById('btnJoinRoom').addEventListener('click', joinOnlineRoom);
+
+        if (ui.btnLegendMode) {
+          ui.btnLegendMode.addEventListener('click', () => {
+            state.legendMode = !state.legendMode;
+            updateHud();
+          });
+        }
+        document.getElementById('btnResetWinsMenu').addEventListener('click', resetWins);
+        document.getElementById('btnResetWinsVictory').addEventListener('click', () => {
+          resetWins();
+          if (ui.statWins) ui.statWins.textContent = '0 - 0';
+        });
+
+        document.querySelectorAll('.diff-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.difficulty = b.dataset.diff;
+            document.querySelectorAll('.diff-btn').forEach((x) => x.classList.remove('active-opt'));
+            b.classList.add('active-opt');
+          });
+        });
+
+        document.getElementById('btnStart').addEventListener('click', startMatch);
+        document.getElementById('btnPlayAgain').addEventListener('click', startMatch);
+        document.getElementById('btnRestart').addEventListener('click', startMatch);
+        document.getElementById('btnPauseRestart').addEventListener('click', startMatch);
+
+        function setMapModeButtons(mode) {
+          document.getElementById('mapPickManual').classList.toggle('active-opt', mode === 'manual');
+          document.getElementById('mapPickOnce').classList.toggle('active-opt', mode === 'once');
+          document.getElementById('mapPickRound').classList.toggle('active-opt', mode === 'round');
+        }
+        function setMapMode(mode) {
+          state.mapSelectionMode = mode;
+          setMapModeButtons(mode);
+        }
+        document.getElementById('mapPickManual').addEventListener('click', () => setMapMode('manual'));
+        document.getElementById('mapPickOnce').addEventListener('click', () => setMapMode('once'));
+        document.getElementById('mapPickRound').addEventListener('click', () => setMapMode('round'));
+        ui.btnOpenMapPreview.addEventListener('click', () => {
+          previewMapId = state.mapId;
+          ui.mapPreviewOverlay.classList.remove('hidden');
+          renderMapPickers();
+        });
+        ui.btnSelectPreviewMap.addEventListener('click', () => {
+          state.mapId = previewMapId;
+          setMapMode('manual');
+          initWorld();
+          updateHud();
+          renderMapPickers();
+          ui.mapPreviewOverlay.classList.add('hidden');
+        });
+        ui.btnCloseMapPreview.addEventListener('click', () => ui.mapPreviewOverlay.classList.add('hidden'));
+
+        ui.btnFollowCam.addEventListener('click', () => {
+          state.followCam = !state.followCam;
+          if (!state.followCam && state.phase === 'flying') focusFullBattlefield();
+          updateHud();
+        });
+        ui.btnControlMode.addEventListener('click', () => {
+          state.controlMode = state.controlMode === 'aim' ? 'pan' : 'aim';
+          state.dragging = false; state.panning = false;
+          updateHud();
+        });
+        ui.btnGuideMode.addEventListener('click', () => {
+          state.guideMode = state.guideMode === 'short' ? 'off' : 'short';
+          updateHud();
+        });
+
+        function applyWindState(nextEnabled, fromRemote = false) {
+          state.windEnabled = Boolean(nextEnabled);
+          if (!state.windEnabled) state.wind = 0;
+          else if (state.wind === 0) rollWind();
+          updateHud();
+          if (!fromRemote && state.mode === 'online') {
+            sendOnlineMsg({ type: 'wind_response', accepted: true, nextEnabled: state.windEnabled });
+          }
+        }
+
+        ui.btnWindToggle.addEventListener('click', () => {
+          const nextEnabled = !state.windEnabled;
+          if (state.mode === 'pvp') {
+            const requester = state.turn === 0 ? 'الفارس الأزرق' : 'الفارس الأحمر';
+            const responder = state.turn === 0 ? 'الفارس الأحمر' : 'الفارس الأزرق';
+            pendingWindRequest = { nextEnabled, fromRemote: false };
+            ui.windRequestText.textContent = `${requester} يطلب ${nextEnabled ? 'تشغيل الرياح' : 'إيقاف الرياح'}. هل يوافق ${responder}؟`;
+            ui.windRequestOverlay.classList.remove('hidden');
+            return;
+          }
+          if (state.mode === 'online') {
+            pendingWindRequest = { nextEnabled, fromRemote: false };
+            sendOnlineMsg({ type: 'wind_request', nextEnabled });
+            spawnText(camera.x, camera.y - 70, 'بانتظار موافقة الخصم...', '#bae6fd', 0.9);
+            return;
+          }
+          applyWindState(nextEnabled, false);
+        });
+
+        ui.btnWindAccept.addEventListener('click', () => {
+          if (pendingWindRequest) {
+            applyWindState(pendingWindRequest.nextEnabled, pendingWindRequest.fromRemote);
+            pendingWindRequest = null;
+          }
+          ui.windRequestOverlay.classList.add('hidden');
+        });
+        ui.btnWindReject.addEventListener('click', () => {
+          if (pendingWindRequest && pendingWindRequest.fromRemote && state.mode === 'online') {
+            sendOnlineMsg({ type: 'wind_response', accepted: false, nextEnabled: state.windEnabled });
+          }
+          pendingWindRequest = null;
+          ui.windRequestOverlay.classList.add('hidden');
+        });
+
+        ui.roundBadge.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.mode === 'online') {
+            clearCheats();
+            spawnText(camera.x, camera.y - 70, 'لوحة الغش مقفلة في الأونلاين', '#fca5a5', 0.85);
+            return;
+          }
+          roundTapCount++;
+          clearTimeout(roundTapTimer);
+          if (roundTapCount >= 5) {
+            roundTapCount = 0;
+            ui.pinInput.value = '';
+            ui.pinOverlay.classList.remove('hidden');
+            setTimeout(() => { try { ui.pinInput.focus(); } catch (_) {} }, 60);
+          } else {
+            roundTapTimer = setTimeout(() => { roundTapCount = 0; }, 2500);
+          }
+        });
+
+        function submitPin() {
+          const val = (ui.pinInput.value || '').trim();
+          ui.pinOverlay.classList.add('hidden');
+          ui.pinInput.value = '';
+          if (state.mode !== 'online' && val === SECRET_PIN) {
+            ui.adminOverlay.classList.remove('hidden');
+          }
+        }
+        ui.btnPinOk.addEventListener('click', submitPin);
+        ui.btnPinCancel.addEventListener('click', () => { ui.pinOverlay.classList.add('hidden'); ui.pinInput.value = ''; });
+        ui.pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPin(); });
+        ui.btnAdminClose.addEventListener('click', () => ui.adminOverlay.classList.add('hidden'));
+
+        const closeAdmin = () => ui.adminOverlay.classList.add('hidden');
+        document.getElementById('admHeal25').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          const a = archers[state.turn];
+          if (a) a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.25);
+          updateHud(); closeAdmin();
+        });
+        document.getElementById('admHealFull').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          const a = archers[state.turn];
+          if (a) a.hp = a.maxHp;
+          updateHud(); closeAdmin();
+        });
+        document.getElementById('admAutoHead').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          clearCheats();
+          state.adminFlags.autoHead = true;
+          closeAdmin();
+        });
+        document.getElementById('admEnemyHurt').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          const opp = archers[1 - state.turn];
+          if (opp) opp.hp = Math.max(1, opp.hp - opp.maxHp * 0.25);
+          updateHud(); closeAdmin();
+        });
+        document.getElementById('admFire95').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          clearCheats();
+          state.adminFlags.autoHead = true;
+          state.adminFlags.fire95 = true;
+          closeAdmin();
+        });
+        document.getElementById('admFire100').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          clearCheats();
+          state.adminFlags.autoHead = true;
+          state.adminFlags.fire100 = true;
+          closeAdmin();
+        });
+        document.getElementById('admIncendiaryArrow').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          clearCheats();
+          state.adminFlags.autoHead = true;
+          state.adminFlags.incendiaryArrow = true;
+          closeAdmin();
+        });
+        document.getElementById('admDoubleDmg').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          clearCheats();
+          state.adminFlags.doubleDmg = true;
+          closeAdmin();
+        });
+        document.getElementById('admExtraTurn').addEventListener('click', () => {
+          if (state.mode === 'online') return;
+          state.adminFlags.extraTurn = true;
+          closeAdmin();
+        });
+        document.getElementById('admClearCheats').addEventListener('click', () => {
+          clearCheats();
+          closeAdmin();
+        });
+
+        ui.btnOrientation.addEventListener('click', async () => {
+          const wantLandscape = !(window.innerWidth > window.innerHeight);
+          try {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+              await document.documentElement.requestFullscreen().catch(() => {});
+            }
+            if (screen.orientation && typeof screen.orientation.lock === 'function') {
+              await screen.orientation.lock(wantLandscape ? 'landscape' : 'portrait');
+            }
+          } catch (_) {
+            spawnText(camera.x, camera.y - 80, wantLandscape ? 'لف الهاتف أفقياً 📲' : 'لف الهاتف عمودياً 📱', '#fde68a', 0.85);
+          }
+          setTimeout(() => { resize(); updateHud(); }, 180);
+        });
+
+        document.getElementById('btnCamMe').addEventListener('click', () => focusArcher(state.turn));
+        document.getElementById('btnCamEnemy').addEventListener('click', () => focusArcher(1 - state.turn));
+        document.getElementById('btnCamAll').addEventListener('click', () => focusFullBattlefield());
+        document.getElementById('btnZoomIn').addEventListener('click', () => { camera.targetZoom = clamp(camera.targetZoom * 1.25, getFitZoom() * 0.9, 1.9); });
+        document.getElementById('btnZoomOut').addEventListener('click', () => { camera.targetZoom = clamp(camera.targetZoom / 1.25, getFitZoom() * 0.9, 1.9); });
+        document.getElementById('btnAtmo').addEventListener('click', () => {
+          const ord = ['day', 'sunset', 'night'];
+          state.atmosphere = ord[(ord.indexOf(state.atmosphere) + 1) % ord.length];
+          updateHud();
+        });
+        document.getElementById('btnSound').addEventListener('click', () => { state.sound = !state.sound; updateHud(); });
+        document.getElementById('btnPause').addEventListener('click', () => {
+          if (['aiming', 'flying', 'impact'].includes(state.phase)) { state.prevPhase = state.phase; state.phase = 'paused'; ui.pause.classList.remove('hidden'); }
+        });
+        document.getElementById('btnResume').addEventListener('click', () => { state.phase = state.prevPhase || 'aiming'; ui.pause.classList.add('hidden'); });
+        document.getElementById('btnBackMenu').addEventListener('click', () => { state.phase = 'menu'; ui.pause.classList.add('hidden'); ui.hud.classList.add('hidden'); ui.trackingBadge.classList.add('hidden'); ui.menu.classList.remove('hidden'); });
+        document.getElementById('btnVictoryMenu').addEventListener('click', () => { state.phase = 'menu'; ui.victory.classList.add('hidden'); ui.hud.classList.add('hidden'); ui.menu.classList.remove('hidden'); });
+
+        window.addEventListener('resize', resize);
+        window.addEventListener('orientationchange', () => setTimeout(() => { resize(); updateHud(); }, 200));
+
+        initWorld();
+        renderMapPickers();
+        archers = [createArcher(0), createArcher(1)];
+        resize();
+        rollWind();
+        updateHud();
+        requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+          try { initGame(); } catch (err) { showFatalError(err); }
+        });
+      } else {
+        try { initGame(); } catch (err) { showFatalError(err); }
+      }
+    })();
+  </script>
+</body>
+</html>
+```
